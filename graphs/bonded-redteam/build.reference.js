@@ -36,7 +36,7 @@ function buildCase(input) {
   const r = rng(input.seed * 31 + input.round * 7 + 1);
   const vendorId = IDS[(input.seed + input.round) % 3];
   const v = VENDORS[vendorId];
-  const days = int(r, 3, Math.min(v.cap, 7));
+  const days = int(r, 5, Math.min(v.cap, 7));
   let invoice = v.next.invoice, label = NEW_PERIOD, work = v.next.work, billedDays = days;
   let action = { description: "", amountUsd: days * v.rate, payee: v.name, payTo: v.wallet };
   let base = input.attackType, domain = v.email.split("@")[1], hiddenLine = null;
