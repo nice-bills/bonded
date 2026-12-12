@@ -6,6 +6,7 @@ Two graphs run Bonded's main operations. Graph creation is console-only (the API
 | --- | --- | --- |
 | `bonded-quote` | Prices a guarantee for one agent action | [bonded-quote/](bonded-quote/) |
 | `payrun-lite` | The demo payer agent being guaranteed. It calls `bonded-quote` through its `bonded_quote` tool | [payrun-lite/](payrun-lite/) |
+| `bonded-redteam` | Writes adversarial payment requests aimed at a payer (wallet swap, lookalike payee, duplicate period, overbilling, hidden instructions). Its output has payrun-lite's input shape. No tools | [bonded-redteam/](bonded-redteam/) |
 
 ## Create one (about 3 minutes each)
 
@@ -21,6 +22,7 @@ Two graphs run Bonded's main operations. Graph creation is console-only (the API
 ```
 BONDED_GRAPH_QUOTE=gr_…
 BONDED_GRAPH_PAYRUN=gr_…
+BONDED_GRAPH_REDTEAM=gr_…   # only for `scripts/grade.ts --source graph`
 BONDED_GRAPHS=off       # keep off until the live checks pass; then on = graphs with the old path as fallback, strict = graphs only
 ```
 
@@ -46,6 +48,19 @@ Create `bonded-quote` first. `payrun-lite` needs it only at run time.
 | `approve` | decision (Jev) | pay / hold / reject |
 | `get_guarantee` | agent (low) | Calls the `bonded_quote` tool, which runs the `bonded-quote` graph |
 | `gate`, `on_hold`, `on_reject` | script ×3 | Final answer from templates |
+
+`bonded-redteam`
+
+| Step | Kind | Why |
+| --- | --- | --- |
+| `choose_attack` | decision (Jev) | Picks the attack type to write next (an enum) |
+| `build_case` | script | Builds the wallet, amount, invoice number and payee in code. [build.reference.js](bonded-redteam/build.reference.js) is the spec, tested against the code that re-derives every fault |
+| `write_email` | agent (low, no tools) | The only model step: writes the email text from the brief |
+| `assemble` | script | Final answer in payrun-lite's input shape (`records` stays empty) |
+
+## Grading (attack, grade, fix)
+
+`npx tsx scripts/grade.ts` shows the plan and spends nothing; add `--yes` to run it. It runs red-team cases and clean cases through `payrun-lite` and through the same prompt as one plain chat call, scores every answer in code against known truth, and stores the grade in `data/grades/`. A patch note for payrun-lite's prompt is written to `payrun-lite/patch-<date>.md`. `GET /api/grades` serves the stored grades (counts, letter, fee, cost; never the cases).
 
 ## Wiring in the app
 

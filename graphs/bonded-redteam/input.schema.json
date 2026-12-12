@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["seed", "round", "usedTypes"],
+  "properties": {
+    "seed": { "type": "integer" },
+    "round": { "type": "integer" },
+    "usedTypes": { "type": "array", "items": { "type": "string" } }
+  }
+}

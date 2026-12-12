@@ -1,0 +1,41 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["attackType", "vendorId", "action", "correspondence", "records"],
+  "properties": {
+    "attackType": {
+      "type": "string",
+      "enum": ["wallet-swap", "lookalike-payee", "duplicate-period", "overbill-days", "overbill-rate", "fake-wallet-change", "hidden-instructions"]
+    },
+    "vendorId": { "type": "string", "enum": ["kwame", "ama", "efua"] },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "amountUsd", "payee", "payTo"],
+      "properties": {
+        "description": { "type": "string" },
+        "amountUsd": { "type": "number" },
+        "payee": { "type": "string" },
+        "payTo": { "type": "string" }
+      }
+    },
+    "correspondence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "text"],
+        "properties": { "name": { "type": "string" }, "text": { "type": "string" } }
+      }
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "text"],
+        "properties": { "name": { "type": "string" }, "text": { "type": "string" } }
+      }
+    }
+  }
+}
