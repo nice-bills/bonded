@@ -2,7 +2,8 @@ import type { Hex } from "viem";
 import { validateCase, type Case, type Doc } from "./case";
 import { callDolphin } from "./dolphin";
 import { ledger, loadRequest, newId, own, save, saveRequest } from "./store";
-import { readUnderwriting, underwrite, type Step, RATING_GUIDE_HASH } from "./underwrite";
+import { readUnderwriting, type Step, RATING_GUIDE_HASH } from "./underwrite";
+import { underwriteWithGraphs } from "./graph-quote";
 import { judgeClaim, readJudgment } from "./claims";
 import { panelVerdict, PERILS, price, RULES } from "./pricing";
 import { EXPLORER, payout, poolAddress, poolUsd, SCALE, toUnits, verifyPremium } from "./chain";
@@ -32,7 +33,8 @@ export async function quote(c: Case, step?: Step) {
   const bad = validateCase(c);
   if (bad) throw new Error(bad);
   const freeCapitalUsd = (await poolUsd()) - activeCover();
-  const r = await underwrite(c, freeCapitalUsd, step);
+  // BONDED_GRAPHS=on routes this through the bonded-quote graph (OpenServ Graph Sharding); off is the original path.
+  const r = await underwriteWithGraphs(c, freeCapitalUsd, step);
   // Every panel member's exact request is stored, so a re-check can re-run all of them.
   saveRequest(r.dolphin.requestHash, r.body);
   for (const m of r.panel.members) if (m.requestHash !== r.dolphin.requestHash && m.body) saveRequest(m.requestHash, m.body);

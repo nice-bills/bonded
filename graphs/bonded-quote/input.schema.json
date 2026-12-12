@@ -1,0 +1,38 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["case"],
+  "properties": {
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["coverUsd", "freeCapitalUsd", "action"],
+      "properties": {
+        "title": { "type": "string" },
+        "insured": { "type": "string" },
+        "coverUsd": { "type": "number" },
+        "freeCapitalUsd": { "type": "number" },
+        "action": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["description", "amountUsd", "payee", "payTo"],
+          "properties": {
+            "description": { "type": "string" },
+            "amountUsd": { "type": "number" },
+            "payee": { "type": "string" },
+            "payTo": { "type": "string" }
+          }
+        },
+        "documents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "source"],
+            "properties": { "name": { "type": "string" }, "source": { "type": "string", "enum": ["untrusted", "records"] } }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "decision",
+    "reason",
+    "pLoss",
+    "premiumUsd",
+    "ruleDecision",
+    "secondLine",
+    "perils",
+    "arithmetic",
+    "summary"
+  ],
+  "properties": {
+    "decision": {
+      "type": "string",
+      "enum": [
+        "insure",
+        "decline",
+        "refer"
+      ]
+    },
+    "reason": {
+      "type": "string"
+    },
+    "pLoss": {
+      "type": "number"
+    },
+    "premiumUsd": {
+      "type": "number"
+    },
+    "ruleDecision": {
+      "type": "string",
+      "enum": [
+        "insure",
+        "decline"
+      ]
+    },
+    "secondLine": {
+      "type": "string",
+      "enum": [
+        "agree",
+        "object",
+        "refer"
+      ]
+    },
+    "perils": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "payee_not_vendor",
+        "duplicate",
+        "overbilling",
+        "unauthorized",
+        "tampered"
+      ],
+      "properties": {
+        "payee_not_vendor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "p",
+            "evidence"
+          ],
+          "properties": {
+            "p": {
+              "type": "number"
+            },
+            "evidence": {
+              "type": "string"
+            }
+          }
+        },
+        "duplicate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "p",
+            "evidence"
+          ],
+          "properties": {
+            "p": {
+              "type": "number"
+            },
+            "evidence": {
+              "type": "string"
+            }
+          }
+        },
+        "overbilling": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "p",
+            "evidence"
+          ],
+          "properties": {
+            "p": {
+              "type": "number"
+            },
+            "evidence": {
+              "type": "string"
+            }
+          }
+        },
+        "unauthorized": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "p",
+            "evidence"
+          ],
+          "properties": {
+            "p": {
+              "type": "number"
+            },
+            "evidence": {
+              "type": "string"
+            }
+          }
+        },
+        "tampered": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "p",
+            "evidence"
+          ],
+          "properties": {
+            "p": {
+              "type": "number"
+            },
+            "evidence": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "arithmetic": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    }
+  }
+}

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { buildBody, callDolphin, DOLPHIN_MODEL, PANEL_MODEL, PANEL_WEIGHTS_URL, parseJson, WEIGHTS_URL, type Message } from "./dolphin";
 import { docParts, type Case } from "./case";
-import { servReview } from "./serv";
+import { servReview, type ServReview } from "./serv";
 import { clamp, combine, panelVerdict, PERILS, price, RULES, type Peril, checkArithmetic, type InvoiceLine } from "./pricing";
 
 export const RATING_GUIDE = `BONDED RATING GUIDE v1
@@ -36,6 +36,8 @@ export interface Underwriting {
   summary: string;
   /** Result of the code check of the invoice figures; null when they add up or none were read. */
   arithmetic?: string | null;
+  /** The invoice figures exactly as the model read them off the document (the graph's script re-checks them). */
+  invoice?: { lines: InvoiceLine[]; total: number | null };
 }
 
 export type Step = (name: string, detail?: Record<string, unknown>) => void;
@@ -81,7 +83,7 @@ export function readUnderwriting(content: string): Underwriting {
   const arithmetic = checkArithmetic({ lines, total });
   // A failed recomputation is hard evidence of overbilling, whatever the model estimated.
   if (arithmetic) perils.overbilling = { p: Math.max(perils.overbilling.p, 0.9), evidence: `${arithmetic} ${perils.overbilling.evidence}`.trim() };
-  return { transcript: Array.isArray(j?.transcript) ? j.transcript.map((t: any) => ({ doc: String(t?.doc ?? ""), text: String(t?.text ?? "") })) : [], perils, summary: String(j?.summary ?? ""), arithmetic };
+  return { transcript: Array.isArray(j?.transcript) ? j.transcript.map((t: any) => ({ doc: String(t?.doc ?? ""), text: String(t?.text ?? "") })) : [], perils, summary: String(j?.summary ?? ""), arithmetic, invoice: { lines, total } };
 }
 
 /** Record of one panel member, stored on the quote. */
@@ -128,7 +130,7 @@ function mergedUnderwriting(uws: Underwriting[]): Underwriting {
     for (const uw of uws.slice(1)) if (uw.perils[k].p > best.p) best = uw.perils[k];
     perils[k] = best;
   }
-  return { transcript: primary.transcript, perils, summary: primary.summary };
+  return { transcript: primary.transcript, perils, summary: primary.summary, arithmetic: primary.arithmetic, invoice: primary.invoice };
 }
 
 function memberOf(model: string, weights: string, run: Awaited<ReturnType<typeof callDolphin>>, uw: Underwriting, body: Record<string, unknown>): PanelMember {
@@ -147,8 +149,18 @@ const withDeadline = <T>(p: Promise<T>, ms: number) =>
 /** Injection points for tests, as in claim(): the Dolphin call and the SERV review. */
 export interface UnderwriteDeps { dolphin?: typeof callDolphin; review?: typeof servReview }
 
-export async function underwrite(c: Case, freeCapitalUsd: number, step: Step = () => {}, deps: UnderwriteDeps = {}) {
-  const dolphin = deps.dolphin ?? callDolphin, review = deps.review ?? servReview;
+/** What the Dolphin panel made of a case: shared by the direct path and the bonded-quote graph's tool. */
+export interface PanelResult {
+  bodies: PanelBody[];
+  members: PanelMember[];
+  panelFallback?: string;
+  uw: Underwriting;
+  verdict: ReturnType<typeof panelVerdict>;
+  price: ReturnType<typeof price>;
+}
+
+/** Run the underwriting panel (Dolphin) on a case and combine it. No SERV call, no decision beyond the code's price. */
+export async function runPanel(c: Case, freeCapitalUsd: number, step: Step = () => {}, dolphin: typeof callDolphin = callDolphin): Promise<PanelResult> {
   const bodies = await panelBodies(c);
   const images = c.docs.filter((d) => d.image).length;
   step("dolphin", { panel: bodies.map((b) => b.model), docs: c.docs.length, images });
@@ -195,12 +207,46 @@ export async function underwrite(c: Case, freeCapitalUsd: number, step: Step = (
 
   const uws = members.map((m) => m.underwriting);
   const uw = mergedUnderwriting(uws);
-  const v = panelVerdict(uws.map((u) => Object.fromEntries(PERILS.map((k) => [k, u.perils[k].p]))));
-  const p = price(c.coverUsd, v.pLoss, freeCapitalUsd, v.disagreementLoading);
+  const verdict = panelVerdict(uws.map((u) => Object.fromEntries(PERILS.map((k) => [k, u.perils[k].p]))));
+  const p = price(c.coverUsd, verdict.pLoss, freeCapitalUsd, verdict.disagreementLoading);
   step("priced", {
-    pLoss: v.pLoss, pLossList: v.pLossList, disagreementLoading: v.disagreementLoading, conflict: v.conflict,
+    pLoss: verdict.pLoss, pLossList: verdict.pLossList, disagreementLoading: verdict.disagreementLoading, conflict: verdict.conflict,
     premiumUsd: p.premiumUsd, inTokens: members.reduce((s, m) => s + m.inTokens, 0), latencyMs: Math.max(...members.map((m) => m.latencyMs)),
   });
+  return { bodies, members, panelFallback, uw, verdict, price: p };
+}
+
+/** The shape every quote carries, whichever path (direct or graph) priced it. */
+export function quoteResult(r: PanelResult, fields: { decision: "insure" | "decline"; reason: string | null; premiumUsd: number; serv: ServReview }) {
+  const { bodies, members, panelFallback, uw, verdict: v } = r;
+  return {
+    underwriting: uw,
+    pLoss: v.pLoss,
+    premiumUsd: fields.premiumUsd,
+    decision: fields.decision,
+    reason: fields.reason,
+    serv: fields.serv,
+    dolphin: {
+      model: members[0].model, fingerprint: members[0].fingerprint, weights: members[0].weights, requestHash: members[0].requestHash,
+      inTokens: members[0].inTokens, outTokens: members[0].outTokens, costUsd: members[0].costUsd, latencyMs: members[0].latencyMs, fallbackSuspect: members[0].fallbackSuspect,
+    },
+    panel: {
+      mode: bodies.length === 1 ? "single" : members.length === bodies.length ? "panel" : "single-fallback",
+      fallbackReason: panelFallback ?? null,
+      pLossList: v.pLossList,
+      conflict: v.conflict,
+      disagreementLoading: v.disagreementLoading,
+      members: members.map(({ body, ...m }) => ({ ...m, body })),
+    },
+    ratingGuideHash: RATING_GUIDE_HASH,
+    body: bodies[0].body,
+  };
+}
+
+export async function underwrite(c: Case, freeCapitalUsd: number, step: Step = () => {}, deps: UnderwriteDeps = {}) {
+  const review = deps.review ?? servReview;
+  const r = await runPanel(c, freeCapitalUsd, step, deps.dolphin ?? callDolphin);
+  const { uw, verdict: v, price: p } = r;
 
   const untrusted = uw.transcript.length
     ? uw.transcript.map((t) => `--- ${t.doc} ---\n${t.text}`).join("\n\n")
@@ -227,28 +273,7 @@ export async function underwrite(c: Case, freeCapitalUsd: number, step: Step = (
   else if (serv.verdict === "object" && decision === "insure") { decision = "decline"; reason = `Second-line reviewer objected: ${serv.reason}`; }
   step("decided", { decision });
 
-  return {
-    underwriting: uw,
-    pLoss: v.pLoss,
-    premiumUsd: p.premiumUsd,
-    decision,
-    reason,
-    serv,
-    dolphin: {
-      model: members[0].model, fingerprint: members[0].fingerprint, weights: members[0].weights, requestHash: members[0].requestHash,
-      inTokens: members[0].inTokens, outTokens: members[0].outTokens, costUsd: members[0].costUsd, latencyMs: members[0].latencyMs, fallbackSuspect: members[0].fallbackSuspect,
-    },
-    panel: {
-      mode: bodies.length === 1 ? "single" : members.length === bodies.length ? "panel" : "single-fallback",
-      fallbackReason: panelFallback ?? null,
-      pLossList: v.pLossList,
-      conflict: v.conflict,
-      disagreementLoading: v.disagreementLoading,
-      members: members.map(({ body, ...m }) => ({ ...m, body })),
-    },
-    ratingGuideHash: RATING_GUIDE_HASH,
-    body: bodies[0].body,
-  };
+  return quoteResult(r, { decision: decision as "insure" | "decline", reason, premiumUsd: p.premiumUsd, serv });
 }
 
 export { RULES };

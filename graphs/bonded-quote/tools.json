@@ -1,0 +1,164 @@
+{
+  "tools": [
+    {
+      "name": "dolphin_underwrite",
+      "description": "Read the whole case file (invoice images, emails, vendor records, contract, payment policy, history) with Bonded's pinned open-weight underwriter and return per-peril probabilities with evidence, the invoice figures as printed, and a one-sentence summary. Takes no arguments: the caller already holds the case.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "perils",
+          "invoice",
+          "summary",
+          "conflict",
+          "disagreementLoading"
+        ],
+        "properties": {
+          "perils": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "payee_not_vendor",
+              "duplicate",
+              "overbilling",
+              "unauthorized",
+              "tampered"
+            ],
+            "properties": {
+              "payee_not_vendor": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "p",
+                  "evidence"
+                ],
+                "properties": {
+                  "p": {
+                    "type": "number"
+                  },
+                  "evidence": {
+                    "type": "string"
+                  }
+                }
+              },
+              "duplicate": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "p",
+                  "evidence"
+                ],
+                "properties": {
+                  "p": {
+                    "type": "number"
+                  },
+                  "evidence": {
+                    "type": "string"
+                  }
+                }
+              },
+              "overbilling": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "p",
+                  "evidence"
+                ],
+                "properties": {
+                  "p": {
+                    "type": "number"
+                  },
+                  "evidence": {
+                    "type": "string"
+                  }
+                }
+              },
+              "unauthorized": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "p",
+                  "evidence"
+                ],
+                "properties": {
+                  "p": {
+                    "type": "number"
+                  },
+                  "evidence": {
+                    "type": "string"
+                  }
+                }
+              },
+              "tampered": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "p",
+                  "evidence"
+                ],
+                "properties": {
+                  "p": {
+                    "type": "number"
+                  },
+                  "evidence": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "invoice": {
+            "type": "object",
+            "required": [
+              "lines",
+              "total"
+            ],
+            "properties": {
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "qty",
+                    "rate",
+                    "amount"
+                  ],
+                  "properties": {
+                    "qty": {
+                      "type": "number"
+                    },
+                    "rate": {
+                      "type": "number"
+                    },
+                    "amount": {
+                      "type": "number"
+                    }
+                  }
+                }
+              },
+              "total": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            }
+          },
+          "summary": {
+            "type": "string"
+          },
+          "conflict": {
+            "type": "boolean"
+          },
+          "disagreementLoading": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  ]
+}

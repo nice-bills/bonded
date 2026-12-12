@@ -5,6 +5,8 @@ import { ledger, loadRequest, own } from "./store";
 import { CASES, CLAIMS } from "../demo/cases";
 import { sendUsdc } from "./chain";
 import { mountA2a } from "./a2a";
+import { graphId, graphRunsToday, graphsMode, dailyCap, readRunLog } from "./graphs";
+import { runPayrunGraph } from "./payrun-graph";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 
@@ -106,6 +108,18 @@ export function mount(app: Express) {
     }
     if (guard(req, res, "quote", 12, 200)) return; // only work that reaches the underwriting panel counts
     stream(res, (step) => quote(c, step));
+  });
+
+  // OpenServ Graph Sharding: which graphs are on, and the run log (ids + timings only; inputs are never logged).
+  app.get("/api/graphs", (_req, res) => res.json({ mode: graphsMode(), graphs: { quote: graphId("quote"), payrun: graphId("payrun") }, runsToday: graphRunsToday(), dailyCap: dailyCap(), runs: readRunLog(30) }));
+  // The payrun-lite graph deciding one stored demo case (it calls bonded-quote through its tool). Decides only: no payment.
+  app.post("/api/payrun/graph", (req, res) => {
+    const c = own(CASES, String(req.body?.caseId ?? ""));
+    if (!c) return void res.status(400).json({ error: "send {caseId} of a stored demo case" });
+    if (graphsMode() === "off" || !graphId("payrun") || !graphId("quote")) return void res.status(503).json({ error: "graphs are off (set BONDED_GRAPHS and the graph ids)" });
+    if (graphRunsToday() >= dailyCap()) return void res.status(429).json({ error: "Daily graph limit reached. Try again tomorrow." });
+    if (guard(req, res, "payrun-graph", 3, 15)) return;
+    stream(res, (step) => runPayrunGraph(c, step));
   });
 
   app.post("/api/bind", async (req, res) => {
