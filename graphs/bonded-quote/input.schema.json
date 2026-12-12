@@ -21,10 +21,7 @@
           "type": "string"
         },
         "insured": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "coverUsd": {
           "type": "number"
