@@ -117,9 +117,14 @@ export async function underwriteViaGraph(c: Case, freeCapitalUsd: number, step: 
   } else if (graphPremium === null) {
     decision = "decline";
     reason = "The bonded-quote graph returned no premium: declined, never priced from a guess.";
+  } else if (Math.abs(graphPremium - local.premiumUsd) > 0.01) {
+    // The graph's script step should reproduce the code's price to the cent. A mismatch either way is a bug:
+    // decline rather than charge the payer a price the code cannot explain.
+    decision = "decline";
+    reason = `The bonded-quote graph priced this at $${graphPremium.toFixed(2)}, but the code prices it at $${local.premiumUsd.toFixed(2)}: declined until they agree.`;
   }
-  // A graph premium above the code's is kept (stricter); a lower one is ignored.
-  const premiumUsd = round2(Math.max(local.premiumUsd, graphPremium ?? 0));
+  // The code's price is authoritative; the graph can only decline, never set the price.
+  const premiumUsd = round2(local.premiumUsd);
   const agreesWithCode = answerDecision === local.decision && graphPremium !== null && Math.abs(graphPremium - local.premiumUsd) <= 0.01;
   step("serv", { graph: "second_line", verdict: secondLine });
   const serv: ServReview = {

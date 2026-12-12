@@ -96,13 +96,20 @@ const fakeQuoteRun = (answer: Record<string, unknown>, callTool = true) => (asyn
 const answer = (over: Record<string, unknown> = {}) => ({ decision: "insure", reason: "", pLoss: 0.0025, premiumUsd: 3.5, ruleDecision: "insure", secondLine: "agree", perils: {}, arithmetic: null, summary: "s", ...over });
 
 test("graph quote: a clean case insures at the code's price and keeps the run id", async () => {
-  const r = await underwriteViaGraph(CASE, 1e6, undefined, { dolphin: dolphinAt(0.0005), run: fakeQuoteRun(answer({ premiumUsd: 1.0 })) });
+  // A graph price that differs from the code's by more than a cent is a bug in the graph: decline, at the code's price.
+  const off = await underwriteViaGraph(CASE, 1e6, undefined, { dolphin: dolphinAt(0.0005), run: fakeQuoteRun(answer({ premiumUsd: 1e6 })) });
+  assert.equal(off.decision, "decline");
+  assert.match(String(off.reason), /code prices it at/);
+  assert.ok(off.premiumUsd < 1e6, "the payer is never charged the graph's price");
+  const codePrice = off.premiumUsd;
+  const r = await underwriteViaGraph(CASE, 1e6, undefined, { dolphin: dolphinAt(0.0005), run: fakeQuoteRun(answer({ premiumUsd: codePrice })) });
   assert.equal(r.decision, "insure");
+  assert.equal(r.premiumUsd, codePrice);
   assert.equal(r.serv.verdict, "agree");
   assert.equal(r.serv.requestId, "run-q");
   assert.equal(r.graph.runId, "run-q");
   assert.equal(r.graph.graphId, "gr_quotetest");
-  assert.ok(r.premiumUsd >= 1.0, "the premium is never lower than the code's");
+
   assert.equal(r.dolphin.requestHash, "h".repeat(64), "stored-request fields recheck() reads are present");
   assert.ok(Array.isArray(r.panel.members) && r.body);
 });
