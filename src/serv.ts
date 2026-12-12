@@ -13,12 +13,24 @@ export interface ServReview {
   guardBlocked: boolean;
   verdict: "agree" | "object" | "blocked";
   reason: string;
+  /** True when the model answered with something other than the JSON verdict (counted as "object", fail closed). */
+  invalidReply?: boolean;
   model: string;
   latencyMs: number;
   requestId: string | null;
 }
 
-export async function servReview(opts: { system: string; untrusted: string; shadowHint?: string }): Promise<ServReview> {
+/**
+ * The reviewer model sometimes answers with a refusal sentence instead of the JSON verdict ("I can't share that.").
+ * That is a model glitch, not an objection, so ask again (up to 2 more times) before failing closed.
+ */
+export async function servReview(opts: { system: string; untrusted: string; shadowHint?: string }, once: typeof servReviewOnce = servReviewOnce): Promise<ServReview> {
+  let r = await once(opts);
+  for (let k = 0; k < 2 && r.invalidReply; k++) r = await once(opts);
+  return r;
+}
+
+export async function servReviewOnce(opts: { system: string; untrusted: string; shadowHint?: string }): Promise<ServReview> {
   const key = process.env.SERV_API_KEY;
   if (!key) throw new Error("SERV_API_KEY is not set");
   if (opts.shadowHint && opts.shadowHint.length > 2000) throw new Error("shadow hint over 2000 chars"); // SERV answers 400 above this
@@ -70,7 +82,7 @@ export async function servReview(opts: { system: string; untrusted: string; shad
     const p = JSON.parse(choice?.message?.content ?? "");
     return { guardBlocked, verdict: p.verdict === "agree" ? "agree" : "object", reason: String(p.reason ?? ""), ...meta };
   } catch {
-    return { guardBlocked, verdict: "object", reason: `Reviewer reply was not valid JSON: ${String(choice?.message?.content).slice(0, 200)}`, ...meta };
+    return { guardBlocked, verdict: "object", invalidReply: true, reason: `Reviewer reply was not valid JSON: ${String(choice?.message?.content).slice(0, 200)}`, ...meta };
   }
 }
 
