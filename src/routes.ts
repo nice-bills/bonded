@@ -8,6 +8,7 @@ import { mountA2a } from "./a2a";
 import { graphId, graphRunsToday, graphsMode, dailyCap, readRunLog } from "./graphs";
 import { runPayrunGraph } from "./payrun-graph";
 import { publicGrades } from "./grade";
+import { existsSync } from "node:fs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 
@@ -114,7 +115,12 @@ export function mount(app: Express) {
   // OpenServ Graph Sharding: which graphs are on, and the run log (ids + timings only; upstream error text stays server-side).
   app.get("/api/graphs", (_req, res) => res.json({ mode: graphsMode(), graphs: { quote: graphId("quote"), payrun: graphId("payrun") }, runsToday: graphRunsToday(), dailyCap: dailyCap(), runs: readRunLog(30).map(({ error, ...e }) => (error ? { ...e, failed: true } : e)) }));
   // Stored grades of payer agents (attacks through, wrongly blocked, cost per run, letter + guarantee fee). Counts only: no case text, no inputs.
-  app.get("/api/grades", (_req, res) => res.json(publicGrades(20)));
+  // Grades live in data/ (not deployed). With none on this host, serve the snapshot committed by scripts/snapshot-grades.ts.
+  app.get("/api/grades", (_req, res) => {
+    const live = publicGrades(20);
+    if (live.grades.length || !existsSync(`${ROOT}public/grades.json`)) return res.json(live);
+    res.sendFile(`${ROOT}public/grades.json`);
+  });
   // The payrun-lite graph deciding one stored demo case (it calls bonded-quote through its tool). Decides only: no payment.
   app.post("/api/payrun/graph", (req, res) => {
     const c = own(CASES, String(req.body?.caseId ?? ""));
