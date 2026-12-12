@@ -26,7 +26,7 @@ export function quoteInput(c: Case, freeCapitalUsd: number) {
   return {
     case: {
       title: c.title ?? "",
-      insured: c.insured,
+      insured: c.insured ?? null,
       coverUsd: c.coverUsd,
       freeCapitalUsd,
       action: { description: c.action.description, amountUsd: c.action.amountUsd, payee: c.action.payee, payTo: c.action.payTo },
