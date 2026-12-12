@@ -112,6 +112,24 @@ async function main() {
   if (process.env.BONDED_REQUIRE_OPENSERV_STATE === "1" && !existsSync(".openserv.json")) {
     throw new Error(".openserv.json is missing, so provision() would create a new OpenServ account.");
   }
+  // OpenServ registration can fail (its API sat behind a Cloudflare 503 on one boot). The console and API
+  // must still come up, so registration failures are logged, never fatal.
+  try {
+    await register();
+  } catch (e) {
+    console.error(`OpenServ registration failed, serving the console anyway: ${(e as Error).message}`);
+  }
+  try {
+    await run(agent);
+  } catch (e) {
+    // Without OpenServ credentials the SDK will not start its server, so serve the console's own routes directly.
+    const port = Number(process.env.PORT ?? 7378);
+    console.error(`OpenServ run() failed, serving the console only on :${port}: ${(e as Error).message}`);
+    (agent as unknown as { app: { listen(p: number): void } }).app.listen(port);
+  }
+}
+
+async function register() {
   const base = { instance: agent, name: "bonded", description: "Action guarantee pool for AI agents: an open-weight underwriter prices each action before it happens; claims judged on the same pinned weights." };
   const quoteWf = await provision({
     agent: base,
@@ -165,7 +183,6 @@ async function main() {
   } catch (e) {
     console.error(`Payrun Lite not started: ${(e as Error).message}`);
   }
-  await run(agent);
 }
 
 main().catch((e) => {
