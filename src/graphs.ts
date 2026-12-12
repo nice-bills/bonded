@@ -20,7 +20,7 @@ const LOG = () => join(DIR(), "graph-runs.jsonl");
 export const MAX_PAUSES = 10;
 const CALL_TIMEOUT_MS = 180_000;
 
-export type GraphName = "quote" | "payrun";
+export type GraphName = "quote" | "payrun" | "redteam";
 export type GraphsMode = "off" | "on" | "strict";
 
 /** BONDED_GRAPHS: off (default, the original code paths), on (graphs, falling back to the old path on a graph error), strict (graphs only). */
@@ -59,7 +59,23 @@ export interface GraphRunResult {
   pauses: number;
   toolsCalled: string[];
   latencyMs: number;
+  /** Usage of the LAST exchange only. */
   usage: unknown;
+  /** Token usage summed over every exchange of the run (the start and each resume). */
+  usageTotal: UsageTotal;
+}
+
+export interface UsageTotal { input: number; cachedInput: number; output: number; exchanges: number }
+
+/** Add one response's `usage` (Responses API shape, or chat-completions shape) to a running total. */
+export function addUsage(t: UsageTotal, u: any): UsageTotal {
+  const n = (x: unknown) => (Number.isFinite(Number(x)) && Number(x) > 0 ? Number(x) : 0);
+  return {
+    input: t.input + n(u?.input_tokens ?? u?.prompt_tokens),
+    cachedInput: t.cachedInput + n(u?.input_tokens_details?.cached_tokens ?? u?.prompt_tokens_details?.cached_tokens),
+    output: t.output + n(u?.output_tokens ?? u?.completion_tokens),
+    exchanges: t.exchanges + 1,
+  };
 }
 
 export interface GraphRunLog {
@@ -176,6 +192,7 @@ async function runGraphNow(o: RunGraphOptions): Promise<GraphRunResult> {
   let body: Record<string, unknown> = { model: o.graphId, instructions: JSON.stringify(o.input), ...(tools?.length ? { tools } : {}) };
   let kind: GraphRunLog["kind"] = "start";
   let pauses = 0;
+  let usageTotal: UsageTotal = { input: 0, cachedInput: 0, output: 0, exchanges: 0 };
 
   for (;;) {
     const t0 = Date.now();
@@ -195,13 +212,14 @@ async function runGraphNow(o: RunGraphOptions): Promise<GraphRunResult> {
       logRun({ at: new Date().toISOString(), label, graphId: o.graphId, kind, runId, httpStatus: res.status, ms: Date.now() - t0, error: msg });
       throw new GraphError(msg, res.status, runId ?? runIds[0] ?? null);
     }
+    usageTotal = addUsage(usageTotal, json?.usage);
     const calls = (Array.isArray(json?.output) ? json.output : []).filter((i: any) => i?.type === "function_call");
     logRun({ at: new Date().toISOString(), label, graphId: o.graphId, kind, runId, responseId: json?.id ?? null, httpStatus: res.status, ms: Date.now() - t0, toolCalls: calls.map((c: any) => c.name), usage: json?.usage });
     if (!calls.length) {
       const text = outputText(json);
       let output: any;
       try { output = JSON.parse(text); } catch { throw new GraphError(`graph answer was not JSON: ${text.slice(0, 200)}`, res.status, runIds[0] ?? null); }
-      return { graphId: o.graphId, runIds, runId: runIds[0] ?? null, output, text, pauses, toolsCalled, latencyMs: Date.now() - started, usage: json?.usage };
+      return { graphId: o.graphId, runIds, runId: runIds[0] ?? null, output, text, pauses, toolsCalled, latencyMs: Date.now() - started, usage: json?.usage, usageTotal };
     }
     // Without the response id a "resume" would be a fresh request to the graph: a second, billed run.
     if (typeof json?.id !== "string" || !json.id) throw new GraphError("graph paused for a tool but sent no response id to resume", res.status, runIds[0] ?? null);
