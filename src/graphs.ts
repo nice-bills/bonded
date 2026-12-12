@@ -86,20 +86,42 @@ export function logRun(entry: GraphRunLog) {
 export function readRunLog(limit = 50): GraphRunLog[] {
   try {
     if (!existsSync(LOG())) return [];
-    const lines = readFileSync(LOG(), "utf8").split("\n").filter(Boolean);
-    return lines.slice(-limit).map((l) => JSON.parse(l)).reverse();
+    return parseLines(readFileSync(LOG(), "utf8")).slice(-limit).reverse();
   } catch { return []; }
 }
+
+const parseLines = (raw: string): GraphRunLog[] => {
+  const out: GraphRunLog[] = [];
+  // One torn or corrupt line must not hide the rest: a count of 0 would switch the daily cap off.
+  for (const l of raw.split("\n")) { if (!l) continue; try { out.push(JSON.parse(l)); } catch { /* skip */ } }
+  return out;
+};
 
 /** Graph runs started today (UTC), counted from the log: the cap that protects the credit balance. */
 export function graphRunsToday(): number {
   const day = new Date().toISOString().slice(0, 10);
   try {
     if (!existsSync(LOG())) return 0;
-    return readFileSync(LOG(), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as GraphRunLog).filter((e) => e.kind === "start" && e.at.startsWith(day)).length;
+    return parseLines(readFileSync(LOG(), "utf8")).filter((e) => e?.kind === "start" && typeof e.at === "string" && e.at.startsWith(day)).length;
   } catch { return 0; }
 }
-export const dailyCap = () => Number(process.env.BONDED_GRAPH_DAILY_CAP ?? 25);
+const DEFAULT_CAP = 25;
+/** BONDED_GRAPH_DAILY_CAP; anything that is not a whole number of 0 or more means the default, never "no cap". */
+export const dailyCap = () => {
+  const n = Number(process.env.BONDED_GRAPH_DAILY_CAP ?? DEFAULT_CAP);
+  return Number.isInteger(n) && n >= 0 ? n : DEFAULT_CAP;
+};
+
+/** Starts reserved in this process today. The log only records a start after its first response, and quotes queue,
+ *  so a burst would all pass a log-only check; this count is taken synchronously before each start. */
+let reserved = { day: "", n: 0 };
+function reserveStart() {
+  const day = new Date().toISOString().slice(0, 10);
+  if (reserved.day !== day) reserved = { day, n: 0 };
+  const used = Math.max(graphRunsToday(), reserved.n);
+  if (used >= dailyCap()) throw new GraphError(`daily graph cap (${dailyCap()}) reached`, 429, null);
+  reserved.n = used + 1;
+}
 
 function outputText(r: any): string {
   if (typeof r?.output_text === "string") return r.output_text;
@@ -144,6 +166,7 @@ export function runGraph(o: RunGraphOptions): Promise<GraphRunResult> {
 async function runGraphNow(o: RunGraphOptions): Promise<GraphRunResult> {
   const key = o.apiKey ?? process.env.SERV_API_KEY;
   if (!key) throw new GraphError("SERV_API_KEY is not set", null, null);
+  reserveStart(); // every start counts against the daily cap, nested ones and strict mode included
   const doFetch: FetchLike = o.fetchImpl ?? ((url, init) => fetch(url, init) as any);
   const label = o.label ?? o.graphId;
   const started = Date.now();
@@ -180,6 +203,8 @@ async function runGraphNow(o: RunGraphOptions): Promise<GraphRunResult> {
       try { output = JSON.parse(text); } catch { throw new GraphError(`graph answer was not JSON: ${text.slice(0, 200)}`, res.status, runIds[0] ?? null); }
       return { graphId: o.graphId, runIds, runId: runIds[0] ?? null, output, text, pauses, toolsCalled, latencyMs: Date.now() - started, usage: json?.usage };
     }
+    // Without the response id a "resume" would be a fresh request to the graph: a second, billed run.
+    if (typeof json?.id !== "string" || !json.id) throw new GraphError("graph paused for a tool but sent no response id to resume", res.status, runIds[0] ?? null);
     if (++pauses > MAX_PAUSES) throw new GraphError(`graph paused for tools more than ${MAX_PAUSES} times`, res.status, runIds[0] ?? null);
     const results: unknown[] = [];
     for (const call of calls) {

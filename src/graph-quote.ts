@@ -14,6 +14,13 @@ import type { Case } from "./case";
 import { PERILS, pct, round2 } from "./pricing";
 import { dailyCap, graphId, graphRunsToday, graphsMode, runGraph, type GraphRunResult, type GraphTool } from "./graphs";
 import type { ServReview } from "./serv";
+import { CASES } from "../demo/cases";
+
+/** The run log is served publicly (GET /api/graphs): only a stored demo case is named; a caller's own id or title never is. */
+export function caseLabel(c: Case): string {
+  const id = typeof c.id === "string" ? c.id : "";
+  return id && Object.hasOwn(CASES, id) && (CASES as Record<string, unknown>)[id] === c ? id : "caller-case";
+}
 
 export const QUOTE_TOOL: GraphTool = {
   name: "dolphin_underwrite",
@@ -76,7 +83,7 @@ export async function underwriteViaGraph(c: Case, freeCapitalUsd: number, step: 
   step("graph", { graph: "bonded-quote", id });
   const g: GraphRunResult = await run({
     graphId: id,
-    label: `quote:${c.id ?? c.title ?? "case"}`,
+    label: `quote:${caseLabel(c)}`,
     input: quoteInput(c, freeCapitalUsd),
     tools: [QUOTE_TOOL],
     // Handlers ignore anything the model passes: the tool always reads THIS case.
@@ -147,7 +154,7 @@ export async function underwriteWithGraphs(c: Case, freeCapitalUsd: number, step
     return { ...(await underwrite(c, freeCapitalUsd, step, deps)), graph: { mode: "fallback" as const, error } };
   };
   if (!graphId("quote")) return fallback("BONDED_GRAPH_QUOTE is not set to a gr_ id");
-  if (mode === "on" && graphRunsToday() >= dailyCap()) return fallback(`daily graph cap (${dailyCap()}) reached`);
+  if (graphRunsToday() >= dailyCap()) return fallback(`daily graph cap (${dailyCap()}) reached`);
   try {
     return await underwriteViaGraph(c, freeCapitalUsd, step, deps);
   } catch (e) {

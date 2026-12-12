@@ -9,6 +9,7 @@
 import type { Case } from "./case";
 import { graphId, runGraph, type GraphRunResult, type GraphTool } from "./graphs";
 import { quote } from "./service";
+import { caseLabel } from "./graph-quote";
 import type { Step } from "./underwrite";
 
 export const PAYRUN_TOOL: GraphTool = {
@@ -41,7 +42,7 @@ export async function runPayrunGraph(c: Case, step: Step = () => {}, deps: Payru
   step("graph", { graph: "payrun-lite", id });
   const g: GraphRunResult = await (deps.run ?? runGraph)({
     graphId: id,
-    label: `payrun:${c.id ?? c.title ?? "case"}`,
+    label: `payrun:${caseLabel(c)}`,
     input: payrunInput(c),
     tools: [PAYRUN_TOOL],
     handlers: {

@@ -11,8 +11,10 @@ process.env.BONDED_DATA_DIR = DATA;
 process.env.SERV_API_KEY = "test-key-not-real";
 process.env.BONDED_GRAPH_QUOTE = "gr_quotetest";
 process.env.BONDED_GRAPH_PAYRUN = "gr_payruntest";
-const { runGraph, GraphError, readRunLog, graphId, graphsMode } = await import("../src/graphs");
-const { underwriteViaGraph, underwriteWithGraphs } = await import("../src/graph-quote");
+process.env.BONDED_GRAPH_DAILY_CAP = "1000"; // this file starts many fake runs; the cap test lowers it itself
+process.env.BONDED_GRAPH_URL = "http://127.0.0.1:9/never-live"; // a missed fetch injection fails locally, never bills
+const { runGraph, GraphError, readRunLog, graphId, graphsMode, graphRunsToday, dailyCap } = await import("../src/graphs");
+const { underwriteViaGraph, underwriteWithGraphs, caseLabel } = await import("../src/graph-quote");
 const { runPayrunGraph, payrunInput } = await import("../src/payrun-graph");
 
 const CASE = {
@@ -234,4 +236,93 @@ test("runGraph: top-level runs go one at a time, but a run nested in a tool hand
     fetchImpl: async () => outer.shift() as any,
   });
   assert.deepEqual(r.output, { done: true });
+});
+
+test("daily cap: enforced on every start, in strict mode too, and a bad env value or log line never turns it off", async () => {
+  const { appendFileSync } = await import("node:fs");
+  let fetched = 0;
+  const ok = async () => { fetched++; return reply(200, final({ ok: 1 })) as any; };
+  await runGraph({ graphId: "gr_cap", input: {}, fetchImpl: ok });
+  appendFileSync(join(DATA, "graph-runs.jsonl"), '{"torn line\n');
+  const used = graphRunsToday();
+  assert.ok(used > 0, "a corrupt line does not reset the count to 0");
+  process.env.BONDED_GRAPH_DAILY_CAP = "lots";
+  assert.equal(dailyCap(), 25, "a non-number cap means the default, not no cap");
+  process.env.BONDED_GRAPH_DAILY_CAP = String(used);
+  fetched = 0;
+  await assert.rejects(runGraph({ graphId: "gr_cap", input: {}, fetchImpl: ok }), /daily graph cap/);
+  assert.equal(fetched, 0, "nothing is sent once the cap is reached");
+  process.env.BONDED_GRAPHS = "strict";
+  await assert.rejects(underwriteWithGraphs(CASE, 1e6, undefined, { dolphin: dolphinAt(0.0005), run: fakeQuoteRun(answer()) }), /daily graph cap/);
+  process.env.BONDED_GRAPHS = "on";
+  const fb = await underwriteWithGraphs(CASE, 1e6, undefined, { dolphin: dolphinAt(0.0005), review: (async () => ({ verdict: "agree", reason: "ok", guardBlocked: false, model: "s", latencyMs: 1, requestId: null })) as any });
+  assert.equal((fb as any).graph.mode, "fallback");
+  // a burst: starts are reserved before the log records them
+  process.env.BONDED_GRAPH_DAILY_CAP = String(used + 2);
+  const slow = async () => { await new Promise((r) => setTimeout(r, 5)); return reply(200, final({ ok: 1 })) as any; };
+  const burst = await Promise.allSettled([1, 2, 3, 4].map(() => runGraph({ graphId: "gr_cap", input: {}, fetchImpl: slow })));
+  assert.equal(burst.filter((b) => b.status === "fulfilled").length, 2);
+  delete process.env.BONDED_GRAPHS;
+  process.env.BONDED_GRAPH_DAILY_CAP = "1000";
+});
+
+test("runGraph: a pause without a response id fails instead of sending an un-anchored (new, billed) request", async () => {
+  const sent: any[] = [];
+  const answers = [reply(200, { output: [{ type: "function_call", name: "t", call_id: "c", arguments: "{}" }] })];
+  await assert.rejects(runGraph({ graphId: "gr_noid", input: {}, handlers: { t: () => 1 }, fetchImpl: async (_u, i) => { sent.push(i); return answers.shift() as any; } }), /no response id/);
+  assert.equal(sent.length, 1);
+});
+
+test("run log names only stored demo cases, never a caller's id or title", async () => {
+  const { CASES } = await import("../demo/cases");
+  const [id, stored] = Object.entries(CASES)[0];
+  assert.equal(caseLabel(stored as any), id);
+  assert.equal(caseLabel({ ...(stored as any) }), "caller-case", "a copy with a demo id is still the caller's");
+  assert.equal(caseLabel({ ...CASE, id: "Jane Doe 555-0100", title: "secret" }), "caller-case");
+  await underwriteViaGraph({ ...CASE, id: "PRIVATE-ID", title: "PRIVATE-TITLE" }, 1e6, undefined, { dolphin: dolphinAt(0.0005), run: async (o: any) => { logLabel = o.label; return fakeQuoteRun(answer())(o); } });
+  assert.equal(logLabel, "quote:caller-case");
+});
+let logLabel = "";
+
+test("price.reference.js matches src/pricing.ts on edge inputs too", async () => {
+  const { createRequire } = await import("node:module");
+  const { price: ref } = createRequire(import.meta.url)("../graphs/bonded-quote/price.reference.js");
+  const { price, combine, checkArithmetic, clamp } = await import("../src/pricing");
+  const cases = [
+    { p: [NaN, 0, 0, 0, 0], invoice: { lines: [], total: null } },
+    { p: [1.5, -0.2, 0, 0, 0], invoice: { lines: [{ qty: 1, rate: 1, amount: 1 }], total: null } },
+    { p: [0.0004, 0.0004, 0.0004, 0.0004, 0.0004], invoice: { lines: [], total: 50 } },
+    { p: [0.02, 0.02, 0.02, 0.02, 0.0201], invoice: { lines: [{ qty: 3, rate: 0.1, amount: 0.3 }], total: 0.3 } },
+  ];
+  for (const k of cases) for (const cover of [0.01, 1, 1000, 25_000]) {
+    const perils = Object.fromEntries(PERILS.map((n, i) => [n, { p: k.p[i], evidence: "" }]));
+    const got = ref({ tool: { perils, invoice: k.invoice, summary: "", conflict: false, disagreementLoading: 0 }, coverUsd: cover, freeCapitalUsd: 100_000 });
+    const arithmetic = checkArithmetic(k.invoice as any);
+    const ps = Object.fromEntries(PERILS.map((n, i) => [n, clamp(k.p[i])])) as any;
+    if (arithmetic) ps.overbilling = Math.max(ps.overbilling, 0.9);
+    const p = price(cover, combine(ps), 100_000);
+    assert.equal(got.arithmetic, arithmetic);
+    assert.equal(got.premiumUsd, p.premiumUsd);
+    assert.equal(got.ruleDecision, p.decision);
+  }
+});
+
+test("graph quote fuzz: whatever the graph answers, insure implies the code insured and the premium is never lower", async () => {
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
+  const pick = <T,>(xs: T[]) => xs[Math.floor(rnd() * xs.length)];
+  for (let i = 0; i < 120; i++) {
+    const p = pick([0.0005, 0.005, 0.03, 0.2]);
+    const out = { decision: pick(["insure", "decline", "refer", "INSURE", 1, null]), secondLine: pick(["agree", "object", "refer", "yes", undefined]), premiumUsd: pick([0, 0.01, 1, 1e6, -5, NaN, "9", null]), reason: "r" };
+    const free = pick([1e6, 100]);
+    const r = await underwriteViaGraph(CASE, free, undefined, { dolphin: dolphinAt(p), run: fakeQuoteRun(out as any) });
+    const { price, combine } = await import("../src/pricing");
+    const local = price(CASE.coverUsd, combine(Object.fromEntries(PERILS.map((k) => [k, p])) as any), free);
+    if (r.decision === "insure") {
+      assert.equal(local.decision, "insure", JSON.stringify(out));
+      assert.equal(out.decision, "insure");
+      assert.equal(out.secondLine, "agree");
+      assert.ok(r.premiumUsd >= local.premiumUsd);
+    }
+  }
 });
