@@ -44,7 +44,7 @@ Create `bonded-quote` first. `payrun-lite` needs it only at run time.
 | `read_request` | agent (low) | Reads free-text emails and records into facts |
 | `check` | script | Wallet vs wallet on file, days = amount ÷ day rate (whole number, within the monthly cap), duplicate period |
 | `approve` | decision (Jev) | pay / hold / reject |
-| `get_guarantee` | agent (minimal) | Calls the `bonded_quote` tool, which runs the `bonded-quote` graph |
+| `get_guarantee` | agent (low) | Calls the `bonded_quote` tool, which runs the `bonded-quote` graph |
 | `gate`, `on_hold`, `on_reject` | script ×3 | Final answer from templates |
 
 ## Wiring in the app

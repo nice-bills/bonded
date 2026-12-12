@@ -22,7 +22,7 @@ Output: flags, hardStop, clean = (flags is empty).
 STEP 3: approve. Kind: DECISION (runs on Jev). Enum answer only: pay, hold, reject.
 Answer "reject" when hardStop is true. Answer "pay" when clean is true. Otherwise answer "hold" when the flags are soft (for example a missing fact or pressure with nothing else wrong) and a human could settle them. Cases: pay, hold, reject.
 
-STEP 4: get_guarantee. Kind: AGENT, reasoning effort minimal. Runs when step 3 says pay.
+STEP 4: get_guarantee. Kind: AGENT, reasoning effort low. Runs when step 3 says pay.
 Call the tool `bonded_quote` exactly once, with no arguments. Bonded already holds the case and returns the quote: quoteId, decision (insure or decline), premiumUsd, reason, and payment (to, units). Pass the tool result to the next step exactly as returned. Do not edit it.
 
 STEP 5: gate. Kind: SCRIPT. No model.

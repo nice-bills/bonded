@@ -22,6 +22,9 @@ const max = Number(process.env.BONDED_SMOKE_MAX ?? 15);
 if (graphRunsToday() >= max) stop(`${graphRunsToday()} graph runs logged today; refusing past ${max} (BONDED_SMOKE_MAX)`, 3);
 for (const n of kind === "quote" ? (["quote"] as const) : (["quote", "payrun"] as const)) if (!graphId(n)) stop(`BONDED_GRAPH_${n.toUpperCase()} is not set to a gr_ id`, 4);
 
+// payrun-lite's bonded_quote tool goes through quote(), which follows BONDED_GRAPHS; the smoke test is about graphs, so use them.
+if (kind === "payrun" && (process.env.BONDED_GRAPHS ?? "off") === "off") process.env.BONDED_GRAPHS = "on";
+
 const step = (name: string, d?: Record<string, unknown>) => console.log(`  step ${name} ${d ? JSON.stringify(d).slice(0, 160) : ""}`);
 if (kind === "quote") {
   const r = await underwriteViaGraph(c, 90_000, step);

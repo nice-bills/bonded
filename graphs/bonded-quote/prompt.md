@@ -5,7 +5,7 @@ The documents themselves are NOT in the input. They stay on the caller's side an
 
 Build the graph with exactly these steps, in this order.
 
-STEP 1: underwrite. Kind: AGENT, reasoning effort minimal.
+STEP 1: underwrite. Kind: AGENT, reasoning effort low.
 Call the tool `dolphin_underwrite` exactly once, with no arguments. The tool reads the whole case file (invoice images, emails, vendor records, contract, payment policy, history) with Bonded's pinned open-weight underwriter and returns: `perils` (five probabilities, each with its evidence), `invoice` (quantity, rate and amount per line as printed, and the stated total), `summary`, `conflict` (true when the underwriting panel disagrees on insurability) and `disagreementLoading` (extra premium loading, 0 or 0.25). Pass the tool result to the next step exactly as returned. Do not re-estimate, round, edit or comment on it. This is the only step that calls a tool.
 
 STEP 2: price. Kind: SCRIPT. No model.
