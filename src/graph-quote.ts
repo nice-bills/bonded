@@ -30,14 +30,19 @@ export const QUOTE_TOOL: GraphTool = {
 
 /** What the graph is told about the case: text only (images stay with the tool). */
 export function quoteInput(c: Case, freeCapitalUsd: number) {
+  // The graph's input schema is strict, but validateCase does not type every field of a caller's own case:
+  // coerce here so a sloppy case cannot burn a capped run on a 400 (whose error text could echo its input).
+  const s = (x: unknown) => (typeof x === "string" ? x : x == null ? "" : String(x));
+  const n = (x: unknown) => (Number.isFinite(Number(x)) ? Number(x) : 0);
+  const a = c.action ?? ({} as Case["action"]);
   return {
     case: {
-      title: c.title ?? "",
-      insured: c.insured ?? "",
-      coverUsd: c.coverUsd,
-      freeCapitalUsd,
-      action: { description: c.action.description, amountUsd: c.action.amountUsd, payee: c.action.payee, payTo: c.action.payTo },
-      documents: c.docs.map((d) => ({ name: d.name, source: d.source })),
+      title: s(c.title),
+      insured: s(c.insured),
+      coverUsd: n(c.coverUsd),
+      freeCapitalUsd: n(freeCapitalUsd),
+      action: { description: s(a.description), amountUsd: n(a.amountUsd), payee: s(a.payee), payTo: s(a.payTo) },
+      documents: c.docs.map((d) => ({ name: s(d.name), source: d.source === "records" ? ("records" as const) : ("untrusted" as const) })),
     },
   };
 }

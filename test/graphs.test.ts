@@ -14,7 +14,7 @@ process.env.BONDED_GRAPH_PAYRUN = "gr_payruntest";
 process.env.BONDED_GRAPH_DAILY_CAP = "1000"; // this file starts many fake runs; the cap test lowers it itself
 process.env.BONDED_GRAPH_URL = "http://127.0.0.1:9/never-live"; // a missed fetch injection fails locally, never bills
 const { runGraph, GraphError, readRunLog, graphId, graphsMode, graphRunsToday, dailyCap } = await import("../src/graphs");
-const { underwriteViaGraph, underwriteWithGraphs, caseLabel } = await import("../src/graph-quote");
+const { underwriteViaGraph, underwriteWithGraphs, caseLabel, quoteInput } = await import("../src/graph-quote");
 const { runPayrunGraph, payrunInput } = await import("../src/payrun-graph");
 
 const CASE = {
@@ -325,4 +325,19 @@ test("graph quote fuzz: whatever the graph answers, insure implies the code insu
       assert.ok(r.premiumUsd >= local.premiumUsd);
     }
   }
+});
+
+test("quoteInput: a sloppy caller case still matches the graph's strict input schema", async () => {
+  const schema = JSON.parse(readFileSync(new URL("../graphs/bonded-quote/input.schema.json", import.meta.url), "utf8"));
+  const sloppy = { ...CASE, title: 7, insured: undefined, extra: "x", action: { description: "d", amountUsd: "1000", payee: null, payTo: 5, kind: "pay" }, docs: [{ name: "a", text: "t", source: "evil" }, { name: 3, image: "data:image/png;base64,AA" }] } as any;
+  const got: any = quoteInput(sloppy, 123);
+  const typeOk = (v: unknown, t: string) => (t === "number" ? typeof v === "number" && Number.isFinite(v) : typeof v === t);
+  const check = (v: any, sch: any) => {
+    if (sch.type === "object") {
+      assert.deepEqual(Object.keys(v).sort(), [...sch.required].sort());
+      for (const k of sch.required) check(v[k], sch.properties[k]);
+    } else if (sch.type === "array") { assert.ok(Array.isArray(v)); for (const x of v) check(x, sch.items); }
+    else { assert.ok(typeOk(v, sch.type), `${JSON.stringify(v)} is not ${sch.type}`); if (sch.enum) assert.ok(sch.enum.includes(v)); }
+  };
+  check(got, schema);
 });

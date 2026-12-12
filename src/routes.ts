@@ -110,8 +110,8 @@ export function mount(app: Express) {
     stream(res, (step) => quote(c, step));
   });
 
-  // OpenServ Graph Sharding: which graphs are on, and the run log (ids + timings only; inputs are never logged).
-  app.get("/api/graphs", (_req, res) => res.json({ mode: graphsMode(), graphs: { quote: graphId("quote"), payrun: graphId("payrun") }, runsToday: graphRunsToday(), dailyCap: dailyCap(), runs: readRunLog(30) }));
+  // OpenServ Graph Sharding: which graphs are on, and the run log (ids + timings only; upstream error text stays server-side).
+  app.get("/api/graphs", (_req, res) => res.json({ mode: graphsMode(), graphs: { quote: graphId("quote"), payrun: graphId("payrun") }, runsToday: graphRunsToday(), dailyCap: dailyCap(), runs: readRunLog(30).map(({ error, ...e }) => (error ? { ...e, failed: true } : e)) }));
   // The payrun-lite graph deciding one stored demo case (it calls bonded-quote through its tool). Decides only: no payment.
   app.post("/api/payrun/graph", (req, res) => {
     const c = own(CASES, String(req.body?.caseId ?? ""));
