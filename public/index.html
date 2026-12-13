@@ -101,6 +101,11 @@ dialog::backdrop{background:rgba(20,18,14,.45)}
 dialog img{max-width:100%;display:block}dialog pre{white-space:pre-wrap;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace}
 @media (max-width:960px){.hero{grid-template-columns:1fr}.kpis{justify-content:start;grid-template-columns:repeat(2,auto)}.row,.trio{grid-template-columns:1fr}.slipgrid{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.newgrade{display:flex;align-items:center;gap:12px;margin:14px 0 0;padding:10px 14px;border:1px solid var(--line);border-left:3px solid var(--green);border-radius:3px;background:var(--card);color:var(--ink);text-decoration:none}
+.newgrade b{font-weight:600;color:var(--green);text-transform:uppercase;font-size:12px;letter-spacing:.06em}
+.newgrade span{flex:1}
+.newgrade i{font-style:normal;white-space:nowrap;border-bottom:1px solid currentColor}
+.newgrade:hover i{color:var(--green)}
 </style>
 </head>
 <body>
@@ -113,6 +118,8 @@ dialog img{max-width:100%;display:block}dialog pre{white-space:pre-wrap;font:13p
     <button id="theme" aria-label="Toggle dark mode">Dark</button>
     <span class="live sc" id="poolline">pool live · base sepolia</span>
   </nav>
+
+  <a class="newgrade" href="/grade"><b>New</b><span>Three OpenServ graphs attack an AI payments agent 25 ways, then grade it.</span><i>See the grade &rarr;</i></a>
 
   <header class="hero">
     <div>
