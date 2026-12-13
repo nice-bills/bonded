@@ -30,7 +30,7 @@ Built for the **OpenServ SERV Hackathon 02, Dolphin track**. Live: [bonded-pool.
 - **What we hit:** [field report](graphs/FIELD-REPORT.md) on what broke in Graph Sharding and what we would change.
 
 <p>
-<img src="docs/img/graphs/grade.png" alt="The /grade page: AAA, was BBB, 0 of 25 attacks got through, fee $26.92" width="300">
+<img src="docs/img/graphs/grade.png" alt="The /grade page: AAA, was BBB, 0 of 25 attacks got through, fee $26.92" width="720">
 <img src="docs/img/graphs/payrun.png" alt="payrun-lite graph in the OpenServ console" width="520">
 </p>
 <p>
