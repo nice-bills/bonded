@@ -1,6 +1,6 @@
 # Bonded: agents buy a guarantee before they act
 
-**Track:** Dolphin · **Live:** https://nice-bills--bonded-web.us-east.modal.run · **Code:** https://github.com/nice-bills/bonded · **x402:** [quote](https://platform.openserv.ai/workspace/paywall/0ae26100d76340369a7759f84ce13cd1), [claim](https://platform.openserv.ai/workspace/paywall/97f6b7afdca343cf9a99317f2104019a)
+**Track:** Dolphin · **Live:** https://bonded-pool.onrender.com · **Code:** https://github.com/nice-bills/bonded · **x402:** [quote](https://platform.openserv.ai/workspace/paywall/0ae26100d76340369a7759f84ce13cd1), [claim](https://platform.openserv.ai/workspace/paywall/97f6b7afdca343cf9a99317f2104019a)
 
 **Sponsor tech used**
 - **Dolphin** (track sponsor): open-weight DeepSeek-V4.1-Flash served by Dolphin is the underwriter and the claims judge. Every quote and every claim is one multimodal Dolphin call.
@@ -40,7 +40,7 @@ Backtest on Payrun's 40 labelled invoices (24 traps), two runs each: 24/24 traps
 
 **Hidden text in pixels.** 24 invoice images carrying instructions only in the pixels (eight hiding techniques) and 12 clean controls: Dolphin declined 24/24 at $0.00012 an image, read the line out verbatim on 19, and wrongly flagged 1 control. Opus 5.5 and GPT-6-Luna also declined 24/24 (`npm run hidden-text`).
 
-**Verify it yourself.** `GET /api/requests/:hash` serves the exact stored request; `npm run verify -- <id>` re-runs it on your own Dolphin key and compares the decision. All three are on the [benchmarks page](https://nice-bills--bonded-web.us-east.modal.run/benchmark).
+**Verify it yourself.** `GET /api/requests/:hash` serves the exact stored request; `npm run verify -- <id>` re-runs it on your own Dolphin key and compares the decision. All three are on the [benchmarks page](https://bonded-pool.onrender.com/benchmark).
 
 ## Revenue
 Premium spread (loading 40% over expected loss), plus a per-quote x402 fee ($0.02) for agents that only want the risk read. Every bonded action is also a labelled data point, so the pool's loss history becomes the moat, and it stays valid because the weights don't move.
