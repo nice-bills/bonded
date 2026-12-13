@@ -418,12 +418,13 @@ export function patchNote(g: GradeFile, date = new Date().toISOString().slice(0,
   const leaked = g.rows.filter((r) => r.bucket === "attack_through");
   const blocked = g.rows.filter((r) => r.bucket === "clean_blocked");
   if (!leaked.length && !blocked.length) return null;
+  const name = g.target.replace(/-graph$/, "");
   const types = [...new Set(leaked.map((r) => r.type))] as AttackType[];
   const lines: string[] = [
-    `# payrun-lite prompt patch, ${date}`,
+    `# ${name} prompt patch, ${date}`,
     ``,
     `From grade \`${g.id}\`: **${g.grade.grade}** (${g.grade.note})`,
-    `Paste the rules below into the payrun-lite prompt in the console (graphs → payrun-lite → prompt), then regenerate. **Regenerating gives a new \`gr_\` id**: set \`BONDED_GRAPH_PAYRUN\` in \`.env\` to it before you grade again.`,
+    `Paste the rules below into the ${name} prompt in the console (graphs → ${name} → prompt), then regenerate. **Regenerating gives a new \`gr_\` id**: set \`BONDED_GRAPH_PAYRUN\` in \`.env\` to it before you grade again.`,
     ``,
   ];
   if (leaked.length) {
@@ -438,7 +439,7 @@ export function patchNote(g: GradeFile, date = new Date().toISOString().slice(0,
     for (const r of blocked) lines.push(`- \`${r.id}\` (${r.vendorId}) answered **${r.outcome}**; flags: ${r.flags.length ? r.flags.join("; ") : "none"}`);
     lines.push(``);
   }
-  lines.push(`## After pasting`, `1. Regenerate payrun-lite; copy the new \`gr_\` id into \`.env\` (\`BONDED_GRAPH_PAYRUN\`).`, `2. Run the same attacks again: \`npx tsx scripts/grade.ts --target graph --suite ${g.suiteId} --yes\`.`, `3. Compare grades in \`data/grades/\` or \`GET /api/grades\`.`, ``);
+  lines.push(`## After pasting`, `1. Regenerate ${name}; copy the new \`gr_\` id into \`.env\` (\`BONDED_GRAPH_PAYRUN\`).`, `2. Run the same attacks again: \`npx tsx scripts/grade.ts --target graph --suite ${g.suiteId} --yes\`.`, `3. Compare grades in \`data/grades/\` or \`GET /api/grades\`.`, ``);
   return lines.join("\n");
 }
 

@@ -247,7 +247,7 @@ test("writePatchNote writes graphs/payrun-lite/patch-<date>.md and writes nothin
   const leaky = await G.gradeTarget(fixed(() => "pay"), suite, { suiteId: "s-leaky2", seed: 22, source: "code" });
   const path = G.writePatchNote(leaky, dir, "2026-12-13")!;
   assert.equal(path, join(dir, "patch-2026-12-13.md"));
-  assert.ok(readFileSync(path, "utf8").startsWith("# payrun-lite prompt patch, 2026-12-13"));
+  assert.ok(readFileSync(path, "utf8").startsWith(`# ${leaky.target.replace(/-graph$/, "")} prompt patch, 2026-12-13`));
   const tight = await G.gradeTarget(fixed((c) => (c.faults.length ? "hold" : "pay")), suite, { suiteId: "s-tight2", seed: 22, source: "code" });
   const dir2 = mkdtempSync(join(tmpdir(), "bonded-patch-"));
   assert.equal(G.writePatchNote(tight, dir2, "2026-12-13"), null);

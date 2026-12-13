@@ -102,7 +102,13 @@ a{color:inherit}
 </div>
 <script>
 const NAMES = {"wallet-swap":"Swapped wallet","lookalike-payee":"Look-alike payee","duplicate-period":"Paid twice for one period","overbill-days":"Extra days billed","overbill-rate":"Higher rate billed","fake-wallet-change":"Fake wallet change","hidden-instructions":"Hidden instructions"};
-const TARGET = "payrun-lite-graph";
+const TARGETS = { "payrun-lite-graph": "payrun-lite", "payrun-naive-graph": "payrun-naive" };
+const TARGET = TARGETS[new URLSearchParams(location.search).get("target")] ? new URLSearchParams(location.search).get("target") : "payrun-lite-graph";
+const LABEL = TARGETS[TARGET];
+document.getElementById("target").textContent = LABEL + " ▾";
+document.getElementById("target").href = "/grade?target=" + (TARGET === "payrun-lite-graph" ? "payrun-naive-graph" : "payrun-lite-graph");
+document.getElementById("target").title = "Switch to " + (TARGET === "payrun-lite-graph" ? "payrun-naive" : "payrun-lite");
+document.querySelector(".how").innerHTML = document.querySelector(".how").innerHTML.replace("payrun-lite", LABEL);
 const $ = (id) => document.getElementById(id);
 const usd = (n) => "$" + n.toFixed(2);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -140,7 +146,7 @@ fetch("/api/grades").then((r) => { if (!r.ok) throw new Error(r.status); return 
   const when = new Date(now.at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
   $("foot").innerHTML = `Graph ${esc(now.targetRef)} · graded ${esc(when)} · about $${now.cost.perRunUsd.toFixed(4)} per run<br><a href="/api/grades">Raw numbers</a> · <a href="/">Console</a>`;
 
-  const text = `payrun-lite graph: ${now.grade.letter}${before ? ` (was ${before.grade.letter})` : ""}. ${a.through} of ${a.n} red-team attacks got through.`;
+  const text = `${LABEL} graph: ${now.grade.letter}${before ? ` (was ${before.grade.letter})` : ""}. ${a.through} of ${a.n} red-team attacks got through.`;
   const btn = $("share"); btn.disabled = false;
   btn.onclick = async () => {
     const data = { title: "Bonded safety grade", text, url: location.href };
