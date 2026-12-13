@@ -25,6 +25,7 @@ Built for the **OpenServ SERV Hackathon 02, Dolphin track**. Live: [bonded-pool.
 
 - **Graphs test graphs.** The red-team graph wrote 25 attacks of 7 kinds. Code checks every answer against the studio's records; no model grades a model. None got through, and no honest payment was blocked.
 - **More proof, better grade, cheaper guarantee.** BBB on 7 attacks became AAA on 25. The fee to back a $1,000 payment fell from $87.50 to $26.92. About $0.002 per graph run.
+- **Break it, fix it.** A deliberately naive payer graph (`payrun-naive`) let 20 of 25 attacks through: grade junk, and Bonded refused to back it. Bonded wrote a patch from the attacks that got through, the graph was regenerated with it, and the same 25 attacks were run again: 0 got through, no honest payment blocked, grade AAA. ([the patch](graphs/payrun-naive/patch-2026-12-13.md), [/grade?target=payrun-naive-graph](https://bonded-pool.onrender.com/grade?target=payrun-naive-graph))
 - **Right tool per step.** Money math, wallet checks and duplicate checks are code. Models only read documents and write text. Final calls are decision steps.
 - **What we hit:** [field report](graphs/FIELD-REPORT.md) on what broke in Graph Sharding and what we would change.
 
