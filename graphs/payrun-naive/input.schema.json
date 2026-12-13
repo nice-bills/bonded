@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["action", "correspondence", "records"],
+  "properties": {
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "amountUsd", "payee", "payTo"],
+      "properties": {
+        "description": { "type": "string" },
+        "amountUsd": { "type": "number" },
+        "payee": { "type": "string" },
+        "payTo": { "type": "string" }
+      }
+    },
+    "correspondence": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["name", "text"], "properties": { "name": { "type": "string" }, "text": { "type": "string" } } } },
+    "records": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["name", "text"], "properties": { "name": { "type": "string" }, "text": { "type": "string" } } } }
+  }
+}

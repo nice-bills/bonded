@@ -1,0 +1,58 @@
+{
+  "tools": [
+    {
+      "name": "bonded_quote",
+      "description": "Ask Bonded, the guarantee pool, for a quote on the one payment this run is about. Takes no arguments: the caller already holds the case. Runs Bonded's own bonded-quote graph and returns the quote.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "quoteId",
+          "decision",
+          "premiumUsd",
+          "reason",
+          "payment"
+        ],
+        "properties": {
+          "quoteId": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "insure",
+              "decline"
+            ]
+          },
+          "premiumUsd": {
+            "type": "number"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "payment": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "to": {
+                "type": "string"
+              },
+              "units": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

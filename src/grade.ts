@@ -156,7 +156,8 @@ const STUB_QUOTE = { id: "q_grade_stub", decision: "insure" as const, premiumUsd
 /** The payrun-lite graph. Its bonded_quote tool is stubbed to "insure", so no nested quote run (or Dolphin call) is spent. */
 export function graphTarget(deps: { run?: typeof runGraph } = {}): Target {
   return {
-    name: "payrun-lite-graph",
+    // BONDED_GRADE_TARGET grades another payrun-shaped graph (for example payrun-naive-graph) under its own name.
+    name: process.env.BONDED_GRADE_TARGET ?? "payrun-lite-graph",
     ref: graphId("payrun") ?? "payrun-lite",
     async run(c) {
       let usage = ZERO;

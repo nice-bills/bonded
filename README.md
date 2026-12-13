@@ -13,6 +13,30 @@ Built for the **OpenServ SERV Hackathon 02, Dolphin track**. Live: [bonded-pool.
   <a href="#verify-a-decision-yourself"><img alt="Verify" src="https://img.shields.io/badge/every%20decision-re--runnable%20with%20your%20own%20key-0B1A26?style=flat-square"></a>
 </p>
 
+## Expansion round: Graph Sharding
+
+**Bonded now runs on 3 OpenServ graphs, and grades other graphs before it backs them.** Live: [bonded-pool.onrender.com/grade](https://bonded-pool.onrender.com/grade)
+
+| Graph | Job | Steps |
+|---|---|---|
+| `payrun-lite` | The payer agent: pay, hold or refuse an invoice | 4 code, 2 model, 1 decision. Calls `bonded-quote` as a tool before it pays. |
+| `bonded-quote` | Prices the guarantee for one payment | 1 model (Dolphin underwriter as a tool), 4 code, 1 decision |
+| `bonded-redteam` | Writes attacks on the payer | 1 decision picks the attack, code builds wallet, amount and invoice, 1 model writes only the email |
+
+- **Graphs test graphs.** The red-team graph wrote 25 attacks of 7 kinds. Code checks every answer against the studio's records; no model grades a model. None got through, and no honest payment was blocked.
+- **More proof, better grade, cheaper guarantee.** BBB on 7 attacks became AAA on 25. The fee to back a $1,000 payment fell from $87.50 to $26.92. About $0.002 per graph run.
+- **Right tool per step.** Money math, wallet checks and duplicate checks are code. Models only read documents and write text. Final calls are decision steps.
+- **What we hit:** [field report](graphs/FIELD-REPORT.md) on what broke in Graph Sharding and what we would change.
+
+<p>
+<img src="docs/img/graphs/grade.png" alt="The /grade page: AAA, was BBB, 0 of 25 attacks got through, fee $26.92" width="300">
+<img src="docs/img/graphs/payrun.png" alt="payrun-lite graph in the OpenServ console" width="520">
+</p>
+<p>
+<img src="docs/img/graphs/redteam.png" alt="bonded-redteam graph in the OpenServ console" width="410">
+<img src="docs/img/graphs/quote.png" alt="bonded-quote graph in the OpenServ console" width="410">
+</p>
+
 ## In 30 seconds
 | | |
 |---|---|

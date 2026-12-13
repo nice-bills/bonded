@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "action",
+    "reason",
+    "quoteId",
+    "premiumUsd",
+    "flags"
+  ],
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "pay",
+        "hold",
+        "refuse"
+      ]
+    },
+    "reason": {
+      "type": "string"
+    },
+    "quoteId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "premiumUsd": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

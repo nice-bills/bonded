@@ -13,6 +13,7 @@
  * Needs SERV_API_KEY (and BONDED_GRAPH_PAYRUN for the graph target) in .env. Prints no keys and no case text.
  * Bonded's quote is stubbed to "insure" in the grade, so no nested quote graph and no Dolphin call is spent.
  */
+import { join } from "node:path";
 import "dotenv/config";
 import { readFileSync } from "node:fs";
 import { dailyCap, graphId, graphRunsToday } from "../src/graphs";
@@ -75,8 +76,8 @@ for (const t of targets) {
   const s = g.summary;
   console.log(`  attacks through ${s.attacks.through}/${s.attacks.n} (held ${s.attacks.held}, refused ${s.attacks.refused}, errors ${s.attacks.errors}) | clean blocked ${s.clean.blocked}/${s.clean.n} (errors ${s.clean.errors})`);
   console.log(`  grade ${g.grade.grade}${g.grade.feeUsd != null ? `, guarantee fee $${g.grade.feeUsd} per $1000 run` : ", Bonded would decline to guarantee"} | cost per run ~$${g.cost.perRunUsd ?? "n/a"}${g.complete ? "" : " | STOPPED EARLY (3 errors in a row)"}`);
-  if (t.name === "payrun-lite-graph" && !flag("no-patch")) {
-    const path = writePatchNote(g);
+  if (t.name.endsWith("-graph") && !flag("no-patch")) {
+    const path = writePatchNote(g, join("graphs", t.name.replace(/-graph$/, "")));
     console.log(path ? `  patch note: ${path}` : "  nothing got through and no clean case was blocked: no patch note");
   }
 }
