@@ -18,7 +18,7 @@ import { EXPLORER } from "../src/chain";
 import { newRunId, recordRun, type A2aRun } from "../src/a2a";
 
 const WORKFLOW = "Payrun Lite: guaranteed payrun";
-const PUBLIC_URL = process.env.BONDED_PUBLIC_URL ?? "https://bonded-pool.onrender.com";
+const PUBLIC_URL = process.env.BONDED_PUBLIC_URL ?? "https://nice-bills--bonded-web.us-east.modal.run";
 const PLATFORM = "https://platform.openserv.ai";
 
 const caseId = process.argv[2] ?? "";

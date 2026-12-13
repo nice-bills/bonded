@@ -2,7 +2,7 @@
  * Verify a Bonded quote or claim without trusting Bonded's server:
  * fetch the record and its stored Dolphin request, check the hash and the published rating guide,
  * then re-run the request on Dolphin with YOUR OWN key and re-price it in code.
- *   npx tsx scripts/verify.ts <q_… | claim_…> [--base https://bonded-pool.onrender.com] [--no-run]
+ *   npx tsx scripts/verify.ts <q_… | claim_…> [--base https://nice-bills--bonded-web.us-east.modal.run] [--no-run]
  * Exit: 0 same decision, 1 mismatch, 2 setup error (bad args, missing key, record not found, hash mismatch).
  */
 import "dotenv/config";
@@ -14,7 +14,7 @@ import { readJudgment } from "../src/claims";
 const args = process.argv.slice(2);
 const flag = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, i + 1 < args.length && !args[i + 1].startsWith("--") ? 2 : 1)[1] ?? "" : undefined; };
 const noRun = flag("--no-run") !== undefined;
-const base = (flag("--base") || process.env.BONDED_PUBLIC_URL || "https://bonded-pool.onrender.com").replace(/\/+$/, "");
+const base = (flag("--base") || process.env.BONDED_PUBLIC_URL || "https://nice-bills--bonded-web.us-east.modal.run").replace(/\/+$/, "");
 const id = args[0];
 
 const line = (ok: boolean, what: string) => console.log(`${ok ? "PASS" : "FAIL"}  ${what}`);

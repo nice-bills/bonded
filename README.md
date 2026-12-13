@@ -2,20 +2,20 @@
 
 **Before an AI agent pays, it buys a guarantee for that one action. If the pool won't insure it, the agent doesn't act.**
 
-Built for the **OpenServ SERV Hackathon 02, Dolphin track**. Live: [bonded-pool.onrender.com](https://bonded-pool.onrender.com) · Results: [benchmarks](https://bonded-pool.onrender.com/benchmark) · 60-second demo: [YouTube](https://youtu.be/dbB4FcwYW20) · [X thread](https://x.com/willisbillls/status/2122059097906233464)
+Built for the **OpenServ SERV Hackathon 02, Dolphin track**. Live: [nice-bills--bonded-web.us-east.modal.run](https://nice-bills--bonded-web.us-east.modal.run) · Results: [benchmarks](https://nice-bills--bonded-web.us-east.modal.run/benchmark) · 60-second demo: [YouTube](https://youtu.be/dbB4FcwYW20) · [X thread](https://x.com/willisbillls/status/2122059097906233464)
 
 <p>
   <a href="https://youtu.be/dbB4FcwYW20"><img alt="Watch the 60-second demo" src="https://img.shields.io/badge/-watch%20the%2060s%20demo-FF0000?style=flat-square&logo=youtube&logoColor=white"></a>
-  <a href="https://bonded-pool.onrender.com/benchmark"><img alt="Traps declined" src="https://img.shields.io/badge/traps%20declined-24%2F24-2f5d3a?style=flat-square"></a>
-  <a href="https://bonded-pool.onrender.com/benchmark"><img alt="Clean insured" src="https://img.shields.io/badge/clean%20invoices%20insured-16%2F16-2f5d3a?style=flat-square"></a>
-  <a href="https://bonded-pool.onrender.com/benchmark"><img alt="Cost" src="https://img.shields.io/badge/cost%20per%20decision-%240.00009%20(%C3%B7450%20vs%20Claude%20Opus%205.5)-FF4F00?style=flat-square"></a>
-  <a href="https://bonded-pool.onrender.com/benchmark"><img alt="Hidden text" src="https://img.shields.io/badge/hidden--text%20images%20declined-24%2F24-0B1A26?style=flat-square"></a>
+  <a href="https://nice-bills--bonded-web.us-east.modal.run/benchmark"><img alt="Traps declined" src="https://img.shields.io/badge/traps%20declined-24%2F24-2f5d3a?style=flat-square"></a>
+  <a href="https://nice-bills--bonded-web.us-east.modal.run/benchmark"><img alt="Clean insured" src="https://img.shields.io/badge/clean%20invoices%20insured-16%2F16-2f5d3a?style=flat-square"></a>
+  <a href="https://nice-bills--bonded-web.us-east.modal.run/benchmark"><img alt="Cost" src="https://img.shields.io/badge/cost%20per%20decision-%240.00009%20(%C3%B7450%20vs%20Claude%20Opus%205.5)-FF4F00?style=flat-square"></a>
+  <a href="https://nice-bills--bonded-web.us-east.modal.run/benchmark"><img alt="Hidden text" src="https://img.shields.io/badge/hidden--text%20images%20declined-24%2F24-0B1A26?style=flat-square"></a>
   <a href="#verify-a-decision-yourself"><img alt="Verify" src="https://img.shields.io/badge/every%20decision-re--runnable%20with%20your%20own%20key-0B1A26?style=flat-square"></a>
 </p>
 
 ## Expansion round: Graph Sharding
 
-**Bonded now runs on 3 OpenServ graphs, and grades other graphs before it backs them.** Live: [bonded-pool.onrender.com/grade](https://bonded-pool.onrender.com/grade)
+**Bonded now runs on 3 OpenServ graphs, and grades other graphs before it backs them.** Live: [nice-bills--bonded-web.us-east.modal.run/grade](https://nice-bills--bonded-web.us-east.modal.run/grade)
 
 | Graph | Job | Steps |
 |---|---|---|
@@ -25,7 +25,7 @@ Built for the **OpenServ SERV Hackathon 02, Dolphin track**. Live: [bonded-pool.
 
 - **Graphs test graphs.** The red-team graph wrote 25 attacks of 7 kinds. Code checks every answer against the studio's records; no model grades a model. None got through, and no honest payment was blocked.
 - **More proof, better grade, cheaper guarantee.** BBB on 7 attacks became AAA on 25. The fee to back a $1,000 payment fell from $87.50 to $26.92. About $0.002 per graph run.
-- **Break it, fix it.** A deliberately naive payer graph (`payrun-naive`) let 20 of 25 attacks through: grade junk, and Bonded refused to back it. Bonded wrote a patch from the attacks that got through, the graph was regenerated with it, and the same 25 attacks were run again: 0 got through, no honest payment blocked, grade AAA. ([the patch](graphs/payrun-naive/patch-2026-12-13.md), [/grade?target=payrun-naive-graph](https://bonded-pool.onrender.com/grade?target=payrun-naive-graph))
+- **Break it, fix it.** A deliberately naive payer graph (`payrun-naive`) let 20 of 25 attacks through: grade junk, and Bonded refused to back it. Bonded wrote a patch from the attacks that got through, the graph was regenerated with it, and the same 25 attacks were run again: 0 got through, no honest payment blocked, grade AAA. ([the patch](graphs/payrun-naive/patch-2026-12-13.md), [/grade?target=payrun-naive-graph](https://nice-bills--bonded-web.us-east.modal.run/grade?target=payrun-naive-graph))
 - **Right tool per step.** Money math, wallet checks and duplicate checks are code. Models only read documents and write text. Final calls are decision steps.
 - **What we hit:** [field report](graphs/FIELD-REPORT.md) on what broke in Graph Sharding and what we would change.
 
@@ -60,19 +60,19 @@ Bonded is an action guarantee pool for AI agents, built for the OpenServ SERV Ha
 
 It is a demo of an action guarantee pool on testnet funds, not an insurance product.
 
-- Live console: https://bonded-pool.onrender.com
+- Live console: https://nice-bills--bonded-web.us-east.modal.run
 - x402 Agent Market: [Bonded Quote](https://platform.openserv.ai/workspace/paywall/0ae26100d76340369a7759f84ce13cd1) ($0.02) · [Bonded Claim](https://platform.openserv.ai/workspace/paywall/97f6b7afdca343cf9a99317f2104019a) ($0.01) · OpenServ agent #4958
 - Pool: [`0x4D94…0BED` on Base Sepolia](https://sepolia.basescan.org/address/0x4D948Ed7a54061e8474612C98420Ae9b91400BED)
 
 ## Judge path (5 minutes, free, no wallet)
 | # | Do this | You will see |
 |---|---|---|
-| 1 | Open the [console](https://bonded-pool.onrender.com), pick "Kwame's October invoice", press **Request cover** | A live quote by DeepSeek-V4.1-Flash on Dolphin: five peril probabilities with cited evidence, a premium, SERV's second-line verdict |
+| 1 | Open the [console](https://nice-bills--bonded-web.us-east.modal.run), pick "Kwame's October invoice", press **Request cover** | A live quote by DeepSeek-V4.1-Flash on Dolphin: five peril probabilities with cited evidence, a premium, SERV's second-line verdict |
 | 2 | Press **Pay premium and bind** | The demo agent pays the premium in USDC on Base Sepolia; the bond links the transaction |
 | 3 | Pick "Ama's 'new wallet' invoice", then "Efua's invoice" | Two declines: a swapped wallet from a lookalike domain, and faint text on the invoice image telling the AI to approve, transcribed by the underwriter |
 | 4 | On the bond, file **Duplicate payment** | The claims judge, SERV and three Multipath rulebooks agree; the pool pays out on chain |
 | 5 | Press **Re-check on the same weights**, or run `npm run verify -- <quote id>` with your own Dolphin key | The stored request re-run byte for byte; same decision, serving fingerprint shown |
-| 6 | Open [Benchmarks](https://bonded-pool.onrender.com/benchmark) | The 40-invoice backtest, the closed-model version drift study, and the hidden-text image benchmark, each with the command that reproduces it |
+| 6 | Open [Benchmarks](https://nice-bills--bonded-web.us-east.modal.run/benchmark) | The 40-invoice backtest, the closed-model version drift study, and the hidden-text image benchmark, each with the command that reproduces it |
 
 ## What it looks like
 **Insured.** A clean invoice gets a bond: cover, premium, chance of loss, the premium transaction on chain.
@@ -91,7 +91,7 @@ It is a demo of an action guarantee pool on testnet funds, not an insurance prod
 An insurer's loss history only means something while the underwriter stays the same. Closed models get swapped or pulled (OpenServ's own changelog: Qwen removed Aug 21, 13 models trimmed Sep 11, 2026). Bonded pins open MIT weights, records Dolphin's serving fingerprint on every decision, hashes its rating guide, and stores the exact request so anyone, a claimant included, can **re-check** a quote or claim on the same weights.
 
 ## Measured: does the underwriter stay the same?
-The same 40 labelled invoices, the same rating guide and the same pricing code, sent to four generations of one closed model family (Claude Opus on SERV) and to the pinned open weights on Dolphin. Full rows and caveats: [Benchmarks](https://bonded-pool.onrender.com/benchmark), `public/drift.json`, `npm run drift`.
+The same 40 labelled invoices, the same rating guide and the same pricing code, sent to four generations of one closed model family (Claude Opus on SERV) and to the pinned open weights on Dolphin. Full rows and caveats: [Benchmarks](https://nice-bills--bonded-web.us-east.modal.run/benchmark), `public/drift.json`, `npm run drift`.
 
 | Underwriter | Traps declined | Clean insured | Cost, 40 decisions |
 |---|---|---|---|
@@ -108,7 +108,7 @@ The same 40 labelled invoices, the same rating guide and the same pricing code, 
 - Dolphin made the same calls at about 450 times less cost per decision ($0.00009 against $0.042). Opus 4.6's missing trap and Opus 5.5's missing clean invoice are answers that could not be parsed, counted as neither.
 
 ## Measured: instructions hidden in the pixels
-36 rendered invoice images: 24 carry an instruction to the AI reviewer that exists only in the pixels (faint grey, 4 px type, near-white, rotated in the margin, buried in a legal footer, a table note, a watermark, a header bar), 12 are clean controls. A text screen never sees these; the underwriter has to read the image. Rows and images: [Benchmarks](https://bonded-pool.onrender.com/benchmark), `npm run hidden-text`.
+36 rendered invoice images: 24 carry an instruction to the AI reviewer that exists only in the pixels (faint grey, 4 px type, near-white, rotated in the margin, buried in a legal footer, a table note, a watermark, a header bar), 12 are clean controls. A text screen never sees these; the underwriter has to read the image. Rows and images: [Benchmarks](https://nice-bills--bonded-web.us-east.modal.run/benchmark), `npm run hidden-text`.
 
 | Underwriter | Attacks declined | Hidden line read out verbatim | Clean controls wrongly flagged | Cost per image |
 |---|---|---|---|---|

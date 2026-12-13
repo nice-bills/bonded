@@ -4,3 +4,4 @@ node_modules
 data/
 openserv/deploy/
 BRIEF.md
+__pycache__/
