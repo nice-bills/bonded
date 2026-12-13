@@ -43,4 +43,4 @@ app = modal.App("bonded")
 @modal.concurrent(max_inputs=100)
 @modal.web_server(PORT, startup_timeout=180)
 def web():
-    subprocess.Popen(["npm", "start"], cwd=APP_DIR, env={**__import__("os").environ, "PORT": str(PORT)})
+    subprocess.Popen(["npm", "start"], cwd=APP_DIR, env={**__import__("os").environ, "PORT": str(PORT), "BONDED_GRAPH_DAILY_CAP": "65"})  # 25 for the console + 20 live attacks x 2 runs

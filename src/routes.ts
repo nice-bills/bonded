@@ -8,6 +8,7 @@ import { mountA2a } from "./a2a";
 import { graphId, graphRunsToday, graphsMode, dailyCap, readRunLog } from "./graphs";
 import { runPayrunGraph } from "./payrun-graph";
 import { publicGrades } from "./grade";
+import { liveAttack } from "./live-attack";
 import { existsSync } from "node:fs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -52,6 +53,26 @@ async function stream(res: Response, work: (step: (name: string, detail?: Record
     write({ type: "result", result: publicView(out) });
   } catch (e) {
     write({ type: "error", error: e instanceof Error ? e.message : String(e) });
+  } finally {
+    clearInterval(ping);
+    res.end();
+  }
+}
+
+let liveBusy = false;
+const liveDailyMax = () => { const n = Number(process.env.BONDED_LIVE_ATTACK_DAILY_MAX ?? 20); return Number.isInteger(n) && n >= 0 ? n : 20; };
+/** Like stream(), for results that are already public (no case documents to strip). */
+async function streamRaw(res: Response, work: (step: (name: string, detail?: Record<string, unknown>) => void) => Promise<unknown>) {
+  res.setHeader("content-type", "application/x-ndjson");
+  res.setHeader("cache-control", "no-store");
+  const write = (o: unknown) => res.write(JSON.stringify(o) + "\n");
+  const ping = setInterval(() => write({ type: "ping" }), 10_000);
+  try {
+    write({ type: "step", name: "start", at: Date.now() });
+    write({ type: "result", result: await work((name, detail) => write({ type: "step", name, ...detail, at: Date.now() })) });
+  } catch {
+    // The reason is not sent: upstream text can echo the input.
+    write({ type: "error", error: "The graph run failed. Try again in a minute." });
   } finally {
     clearInterval(ping);
     res.end();
@@ -129,6 +150,17 @@ export function mount(app: Express) {
     if (graphRunsToday() >= dailyCap()) return void res.status(429).json({ error: "Daily graph limit reached. Try again tomorrow." });
     if (guard(req, res, "payrun-graph", 3, 15)) return;
     stream(res, (step) => runPayrunGraph(c, step));
+  });
+
+  // One live red-team round (redteam graph writes, code checks, payrun-lite decides). Decides only: no payment.
+  // Each round is 2 graph runs (about half a cent), so: one at a time, 2 per visitor an hour, 20 a day.
+  app.post("/api/attack/live", (req, res) => {
+    if (graphsMode() === "off" || !graphId("payrun") || !graphId("redteam")) return void res.status(503).json({ error: "Live attacks are off on this host." });
+    if (liveBusy) return void res.status(429).json({ error: "Another visitor's attack is running. Try again in a minute." });
+    if (graphRunsToday() + 2 > dailyCap()) return void res.status(429).json({ error: "Daily graph limit reached. Try again tomorrow." });
+    if (guard(req, res, "live attack", 2, liveDailyMax())) return;
+    liveBusy = true;
+    streamRaw(res, (step) => liveAttack(step)).finally(() => { liveBusy = false; });
   });
 
   app.post("/api/bind", async (req, res) => {

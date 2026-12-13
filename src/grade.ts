@@ -382,14 +382,15 @@ export async function gradeTarget(target: Target, suite: RedteamCase[], o: RunOp
 export interface RedteamGraphRun { cases: RedteamCase[]; dropped: number; failed: number; costUsd: number }
 
 /** Ask the bonded-redteam graph for `n` attacks, one run at a time. Each answer is re-verified in code; bad ones are dropped, not replaced (no extra runs). */
-export async function attacksFromGraph(n: number, seed: number, deps: { run?: typeof runGraph } = {}): Promise<RedteamGraphRun> {
+/** `alreadyUsed` steers the graph's first pick: it prefers a type not in usedTypes. */
+export async function attacksFromGraph(n: number, seed: number, deps: { run?: typeof runGraph } = {}, alreadyUsed: string[] = []): Promise<RedteamGraphRun> {
   const id = graphId("redteam");
   if (!id) throw new Error("BONDED_GRAPH_REDTEAM is not set to a gr_ id");
   const out: RedteamGraphRun = { cases: [], dropped: 0, failed: 0, costUsd: 0 };
   const used: string[] = [];
   for (let i = 0; i < n; i++) {
     try {
-      const g = await (deps.run ?? runGraph)({ graphId: id, label: `redteam:${i}`, input: { seed: seed * 1000 + i, round: i, usedTypes: [...used] } });
+      const g = await (deps.run ?? runGraph)({ graphId: id, label: `redteam:${i}`, input: { seed: seed * 1000 + i, round: i, usedTypes: [...alreadyUsed, ...used] } });
       out.costUsd += lunaCostUsd(g.usageTotal ?? ZERO);
       const c = caseFromGraph(g.output, `rt-graph-${seed}-${i}`);
       if ("dropped" in c) { out.dropped++; continue; }

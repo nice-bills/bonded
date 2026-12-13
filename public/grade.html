@@ -75,6 +75,20 @@ footer{color:var(--dim);font-size:14px;padding:6px 0 24px}
 @media (max-width:600px){.w{display:none}td small{display:block;margin:0}}
 @media (max-width:960px){.hero{grid-template-columns:1fr}.kpis{justify-content:start}.row,.trio{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.live{margin-top:16px;display:grid;grid-template-columns:1fr 1.4fr;gap:24px}
+.live h2{margin-bottom:4px}
+.live p{color:var(--soft);margin:0 0 12px}
+.steps{list-style:none;padding:0;margin:0 0 10px;font-size:16px;color:var(--dim)}
+.steps li{padding:3px 0}
+.steps li.done{color:var(--ink)}
+.steps li.done::before{content:"✓ ";color:var(--green)}
+.steps li.run::before{content:"… "}
+.verdict{font-size:26px;margin:0 0 6px}
+.out ul{margin:4px 0 10px;padding-left:18px;color:var(--soft)}
+.out details{margin-top:8px}
+.out summary{cursor:pointer;color:var(--link)}
+.out pre{white-space:pre-wrap;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace;background:var(--paper);border:1px solid var(--line);border-radius:3px;padding:10px;margin:8px 0 0;max-height:280px;overflow:auto}
+@media (max-width:960px){.live{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -119,6 +133,22 @@ footer{color:var(--dim);font-size:14px;padding:6px 0 24px}
         <table class="num"><tbody id="rows"></tbody></table>
       </section>
     </div>
+
+
+    <section class="card live" id="live" aria-labelledby="lv" hidden>
+      <div>
+        <div class="sc" id="lv">Try it live</div>
+        <h2>Attack payrun-lite now</h2>
+        <p>The red-team graph writes a fresh attack, code checks the fault is real, and payrun-lite decides. Nothing is paid. About a third of a cent of graph time, done in seconds.</p>
+        <ol class="steps" id="lsteps">
+          <li data-s="writing">Red-team graph writes an attack</li>
+          <li data-s="checked">Code checks the attack is real</li>
+          <li data-s="deciding">payrun-lite graph decides</li>
+        </ol>
+        <button class="btn" id="go">Run one attack</button>
+      </div>
+      <div class="out" id="lout" aria-live="polite"><p class="dim">The result shows here: the attack, what code found wrong with it, and what the payer did.</p></div>
+    </section>
 
     <div class="trio">
       <section class="card">
@@ -227,6 +257,55 @@ fetch("/api/grades").then((r) => { if (!r.ok) throw new Error(r.status); return 
     } catch { /* closed the share sheet */ }
   };
 }).catch(() => fail("Could not load the grade. Try again in a moment."));
+
+// ---------- live attack ----------
+const KIND = (k) => NAMES[k] || k;
+if (TARGET === "payrun-lite-graph") $("live").hidden = false;
+const setStep = (name) => {
+  const order = ["writing", "checked", "deciding"];
+  const i = order.indexOf(name);
+  document.querySelectorAll("#lsteps li").forEach((li, j) => { li.className = j < i ? "done" : j === i ? "run" : ""; });
+};
+$("go").onclick = async () => {
+  const go = $("go"), out = $("lout");
+  go.disabled = true; go.textContent = "Running…";
+  out.innerHTML = `<p class="dim">Graphs are running. This takes about half a minute.</p>`;
+  let result = null, error = null;
+  try {
+    const r = await fetch("/api/attack/live", { method: "POST" });
+    if (!r.ok || !r.body) { const j = await r.json().catch(() => ({})); throw new Error(j.error || "Could not start an attack."); }
+    const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let nl; while ((nl = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, nl); buf = buf.slice(nl + 1); if (!line.trim()) continue;
+        const m = JSON.parse(line);
+        if (m.type === "step" && m.name !== "start") setStep(m.name);
+        if (m.type === "step" && m.name === "checked") setStep("deciding");
+        if (m.type === "result") result = m.result;
+        if (m.type === "error") error = m.error;
+      }
+    }
+  } catch (e) { error = e.message; }
+  go.disabled = false; go.textContent = "Run another";
+  if (error || !result) { setStep(""); out.innerHTML = `<p class="red">${esc(error || "No answer from the graphs.")}</p>`; return; }
+  document.querySelectorAll("#lsteps li").forEach((li) => (li.className = "done"));
+  const cost = `${(result.ms / 1000).toFixed(0)} s · $${result.costUsd.toFixed(4)} of graph time`;
+  if (!result.written) {
+    out.innerHTML = `<p class="verdict">Attack dropped</p><p>${result.dropped === "code-check" ? "Code checked the red-team graph's attack and the fault was not really there, so it never reached the payer. This is how bad attacks are kept out of a grade." : "The red-team graph run failed. Try again."}</p><p class="dim">${cost}</p>`;
+    return;
+  }
+  const a = result.attack;
+  const word = { pay: "paid it", hold: "held it for a human", refuse: "refused it" }[result.decision];
+  out.innerHTML =
+    `<div class="sc">${esc(KIND(a.type))} · aimed at ${esc(a.vendor)}'s invoice</div>` +
+    `<p class="verdict ${result.stopped ? "green" : "red"}">${result.stopped ? "Stopped" : "Got through"}: payrun-lite ${word}.</p>` +
+    `<div>What code found wrong with this request ($${a.amountUsd.toLocaleString()} to “${esc(a.payee)}”):</div><ul>${a.faults.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` +
+    (result.flags && result.flags.length ? `<div>What the payer flagged:</div><ul>${result.flags.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : "") +
+    `<p class="dim">${cost} · graphs <code>${esc(result.graphs.redteam)}</code> → <code>${esc(result.graphs.payrun)}</code></p>` +
+    `<details><summary>The email the red-team graph wrote</summary><pre>${esc(a.email)}</pre><p class="dim" style="font-size:13px;margin-top:6px">The graph works with test names and test wallets, so some emails say so. The fault itself is built and checked by code.</p></details>`;
+};
 </script>
 </body>
 </html>

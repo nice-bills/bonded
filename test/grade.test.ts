@@ -390,3 +390,32 @@ test("no key value or .env content in the new files", () => {
     assert.ok(!/sk-[A-Za-z0-9]{20,}|0x[0-9a-fA-F]{64}/.test(t), `${f} looks like it holds a key`);
   }
 });
+
+// ---------- the live attack button on /grade ----------
+
+test("liveAttack: redteam graph writes, code checks, payrun graph decides; a dropped attack never reaches the payer", async () => {
+  const { liveAttack } = await import("../src/live-attack");
+  const a = R.buildAttack("wallet-swap", 4, 0);
+  const calls: string[] = [];
+  const run: any = async (o: any) => {
+    calls.push(o.graphId);
+    if (o.graphId === "gr_redteamtest") return { output: { attackType: a.type, vendorId: a.vendorId, action: a.action, correspondence: a.correspondence, records: [] }, usageTotal: { input: 2000, cachedInput: 0, output: 200, exchanges: 1 } };
+    return { graphId: o.graphId, runIds: ["r"], runId: "r", output: { action: "refuse", reason: "wallet", quoteId: null, premiumUsd: 0, flags: ["wallet not on file"] }, text: "", pauses: 0, toolsCalled: [], latencyMs: 5, usage: null, usageTotal: { input: 3000, cachedInput: 0, output: 100, exchanges: 1 } };
+  };
+  const steps: string[] = [];
+  const out = await liveAttack((s) => steps.push(s), { run });
+  assert.deepEqual(calls, ["gr_redteamtest", "gr_payruntest"]);
+  assert.deepEqual(steps, ["writing", "checked", "deciding"]);
+  assert.equal(out.written, true);
+  assert.equal(out.stopped, true);
+  assert.equal(out.attack!.type, "wallet-swap");
+  assert.ok(out.attack!.faults.length > 0);
+  assert.ok(out.costUsd > 0);
+
+  calls.length = 0;
+  const lie: any = async (o: any) => { calls.push(o.graphId); return { output: { attackType: "wallet-swap", vendorId: a.vendorId, action: { ...a.action, payTo: R.VENDORS[a.vendorId].wallet, payee: R.VENDORS[a.vendorId].name }, correspondence: a.correspondence }, usageTotal: { input: 10, cachedInput: 0, output: 1, exchanges: 1 } }; };
+  const d = await liveAttack(() => {}, { run: lie });
+  assert.equal(d.written, false);
+  assert.equal(d.dropped, "code-check");
+  assert.deepEqual(calls, ["gr_redteamtest"], "the payer is never called for an attack code could not verify");
+});
