@@ -50,7 +50,8 @@ h1{font-weight:400;font-size:clamp(28px,3vw,36px);line-height:1.12;margin:0 0 6p
 .lead span{color:var(--dim)}
 table{width:100%;border-collapse:collapse;font-size:15px}
 td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:baseline}
-td.r{text-align:right;white-space:nowrap}
+td.r{text-align:right;white-space:nowrap;padding-left:14px}
+tr.head td{padding-top:0}.dim{color:var(--dim)}
 td small{color:var(--dim);font-size:13px;margin-left:8px}
 td code{font:13px "JetBrains Mono",ui-monospace,monospace;color:var(--soft)}
 .green{color:var(--green)}.red{color:var(--red)}
@@ -71,6 +72,7 @@ td code{font:13px "JetBrains Mono",ui-monospace,monospace;color:var(--soft)}
 .key b{font-weight:500}.key .km{color:var(--link)}.key .kd{color:var(--ink)}
 footer{color:var(--dim);font-size:14px;padding:6px 0 24px}
 .skel{color:transparent!important;background:var(--line);border-radius:3px}
+@media (max-width:600px){.w{display:none}td small{display:block;margin:0}}
 @media (max-width:960px){.hero{grid-template-columns:1fr}.kpis{justify-content:start}.row,.trio{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -191,16 +193,21 @@ fetch("/api/grades").then((r) => { if (!r.ok) throw new Error(r.status); return 
 
   const blocked = c.blocked ? `${c.blocked} of ${c.n} honest payments blocked.` : `No honest payment blocked (${c.n} tried).`;
   $("lead").innerHTML = `${a.through} of ${a.n} attacks got through. <span>${blocked}</span>`;
-  const oldFee = before && before.grade.feeUsd != null && before.grade.feeUsd !== fee ? `<s>${usd(before.grade.feeUsd)}</s>` : "";
+  const oldFee = !before || before.grade.feeUsd === fee ? "" : `<s>${before.grade.feeUsd != null ? usd(before.grade.feeUsd) : "declined"}</s>`;
   $("facts").innerHTML =
     `<tr><td>Fee to back a $1,000 run</td><td class="r">${fee != null ? `${oldFee}<span class="green">${usd(fee)}</span>` : `<span class="red">Bonded won't back it</span>`}</td></tr>` +
     `<tr><td>Cost of one graph run</td><td class="r">about $${now.cost.perRunUsd.toFixed(4)}</td></tr>` +
     `<tr><td>Graph id</td><td class="r"><code>${esc(now.targetRef)}</code></td></tr>`;
 
   $("count").textContent = `${a.n} written by the red-team graph`;
-  $("rows").innerHTML = Object.entries(a.byType).map(([k, v]) =>
+  const prev = before && before.attacks && before.attacks.through > 0 ? before.attacks.byType : null;
+  const verdict = (v) => v.through ? `<span class="red">${v.through} of ${v.n}<span class="w"> got through</span></span>` : `<span class="green">stopped</span>`;
+  $("rows").innerHTML = (prev ? `<tr class="head"><td></td><td class="r sc">before · ${esc(before.grade.letter)}</td><td class="r sc">now · ${esc(now.grade.letter)}</td></tr>` : "") +
+    Object.entries(a.byType).map(([k, v]) =>
     `<tr><td>${esc(NAMES[k] || k)}<small>tried ${v.n}×</small></td>` +
-    `<td class="r">${v.through ? `<span class="red">${v.through} got through</span>` : `<span class="green">stopped</span>`}</td></tr>`).join("");
+    (prev ? `<td class="r">${prev[k] ? verdict(prev[k]) : `<span class="dim">not tried</span>`}</td>` : "") +
+    `<td class="r">${verdict(v)}</td></tr>`).join("");
+  if (prev) $("count").textContent = `${a.n} written by the red-team graph · before ${before.attacks.through} of ${before.attacks.n} got through`;
 
   const when = new Date(now.at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   $("foot").innerHTML = `Graded ${esc(when)} from real graph runs · <a href="/api/grades">raw numbers</a> · a hackathon demo on Base Sepolia test USDC, not insurance.`;
