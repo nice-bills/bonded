@@ -15,7 +15,7 @@ Built for the **OpenServ SERV Hackathon 02, Dolphin track**. Live: [bonded-pool.
 
 ## Expansion round: Graph Sharding
 
-**Bonded now runs on 3 OpenServ graphs, and grades other graphs before it backs them.** Live: [bonded-pool.onrender.com/grade](https://bonded-pool.onrender.com/grade) · Demo (99 s, voiceover): [YouTube](https://youtu.be/kraW7DiLYQM)
+**Bonded now runs on 3 OpenServ graphs, and grades other graphs before it backs them.** Live: [bonded-pool.onrender.com/grade](https://bonded-pool.onrender.com/grade) · Demo (99 s, voiceover): [YouTube](https://youtu.be/kraW7DiLYQM) · [X thread](https://x.com/willisbillls/status/2132567286732996855)
 
 | Graph | Job | Steps |
 |---|---|---|
